@@ -1,0 +1,15 @@
+ArchiveIT restyle - copy these files over your project (allow overwrite), keeping the same folder paths.
+
+1. Copy everything in this folder into your archiveit1 project.
+2. Open a terminal in the project and run:
+     php artisan optimize:clear
+     php artisan migrate --seed      (only if you have not already seeded the demo users)
+     php artisan serve
+3. Open http://127.0.0.1:8000
+
+Notes
+- bootstrap/app.php now registers the "role" middleware alias (your project was missing it, which breaks /student and /reviews).
+- The new pages do not use Vite or Tailwind, so you do not need "npm run dev" or "npm run build". You can delete public/hot.
+- Demo logins (password: password): admin@archiveit.test, faculty@archiveit.test, student@archiveit.test
+- Colors are variables at the top of resources/views/partials/style.blade.php.
+- In .env, make sure each DB_ line starts at the very first column (no leading space).

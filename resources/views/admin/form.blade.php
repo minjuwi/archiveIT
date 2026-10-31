@@ -1,0 +1,33 @@
+@extends('layouts.admin')
+@section('title', $paper ? 'Edit paper' : 'Add paper')
+@section('content')
+<form class="form" method="POST" enctype="multipart/form-data" action="{{ $paper ? route('admin.papers.update', $paper) : route('admin.papers.store') }}" novalidate>
+  @csrf
+  @if ($paper) @method('PUT') @endif
+  <div class="field"><label for="type">Type</label>
+    <select id="type" name="type" required>
+      @foreach (['thesis' => 'Thesis', 'capstone' => 'Capstone project'] as $v => $l)<option value="{{ $v }}" @selected(old('type', $paper->type ?? 'thesis') === $v)>{{ $l }}</option>@endforeach
+    </select>
+  </div>
+  <div class="field"><label for="title">Title</label><input id="title" name="title" value="{{ old('title', $paper->title ?? '') }}" required>@error('title')<p class="error">{{ $message }}</p>@enderror</div>
+  <div class="field"><label for="authors">Authors <span class="muted">One per line, for example “Dela Cruz, Juan”</span></label>
+    <textarea id="authors" name="authors" rows="4" required>{{ old('authors', $paper?->authors->pluck('name')->join("\n")) }}</textarea>@error('authors')<p class="error">{{ $message }}</p>@enderror</div>
+  <div class="field-row">
+    <div class="field"><label for="adviser">Adviser</label><input id="adviser" name="adviser" value="{{ old('adviser', $paper->adviser ?? '') }}"></div>
+    <div class="field"><label for="year">Year</label><input id="year" type="number" name="year" min="1900" max="2100" value="{{ old('year', $paper->year ?? now()->year) }}" required>@error('year')<p class="error">{{ $message }}</p>@enderror</div>
+  </div>
+  <div class="field"><label for="program_id">Program</label>
+    <select id="program_id" name="program_id">
+      <option value="">No program</option>
+      @foreach ($programs as $p)<option value="{{ $p->id }}" @selected((string) old('program_id', $paper->program_id ?? '') === (string) $p->id)>{{ $p->name }}</option>@endforeach
+    </select>
+  </div>
+  <div class="field"><label for="abstract">Abstract</label><textarea id="abstract" name="abstract" rows="8">{{ old('abstract', $paper->abstract ?? '') }}</textarea></div>
+  <div class="field"><label for="keywords">Keywords <span class="muted">Separated by commas</span></label><input id="keywords" name="keywords" value="{{ old('keywords', $paper?->keywords->pluck('name')->join(', ')) }}"></div>
+  <div class="field"><label for="pdf">PDF file <span class="muted">Up to 20 MB</span></label><input id="pdf" type="file" name="pdf" accept="application/pdf">
+    @if ($paper?->pdf_path)<p class="muted small">A PDF is on file. Choose a new one to replace it.</p>@endif
+    @error('pdf')<p class="error">{{ $message }}</p>@enderror</div>
+  <label class="check"><input type="checkbox" name="published" value="1" @checked(old('published', $paper->published ?? false))> Publish this paper so it appears on the public site</label>
+  <div class="form-actions"><button class="btn" type="submit">Save paper</button><a class="btn btn-ghost" href="{{ route('admin.papers.index') }}">Cancel</a></div>
+</form>
+@endsection

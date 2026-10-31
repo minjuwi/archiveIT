@@ -1,0 +1,98 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Paper;
+use App\Models\Program;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+
+class AdminController extends Controller
+{
+    public function papers(Request $request)
+    {
+        $term = trim((string) $request->query('q', ''));
+        $papers = Paper::with('authors')
+            ->when($term !== '', fn ($q) => $q->whereRaw('LOWER(papers.title) LIKE ?', [Paper::needle($term)]))
+            ->latestFirst()->paginate(20)->withQueryString();
+
+        return view('admin.papers', compact('papers', 'term'));
+    }
+
+    public function form(?Paper $paper = null)
+    {
+        return view('admin.form', [
+            'paper' => $paper?->load(['authors', 'keywords']),
+            'programs' => Program::orderBy('name')->get(),
+        ]);
+    }
+
+    public function save(Request $request, ?Paper $paper = null)
+    {
+        $data = $request->validate([
+            'type' => 'required|in:thesis,capstone',
+            'title' => 'required|string|max:255',
+            'authors' => 'required|string',
+            'adviser' => 'nullable|string|max:255',
+            'year' => 'required|integer|between:1900,2100',
+            'program_id' => 'nullable|integer|exists:programs,id',
+            'abstract' => 'nullable|string',
+            'keywords' => 'nullable|string',
+            'pdf' => 'nullable|file|mimes:pdf|max:20480',
+        ]);
+        $disk = config('archiveit.pdf_disk');
+        $attrs = collect($data)->only(['type', 'title', 'adviser', 'year', 'program_id', 'abstract'])->all();
+        $attrs['published'] = $request->boolean('published');
+
+        if ($request->hasFile('pdf')) {
+            if ($paper?->pdf_path) {
+                Storage::disk($disk)->delete($paper->pdf_path);
+            }
+            $attrs['pdf_path'] = $request->file('pdf')->store('papers', $disk);
+        }
+
+        DB::transaction(function () use (&$paper, $attrs, $data) {
+            $paper = $paper ? tap($paper)->update($attrs) : Paper::create($attrs);
+            $paper->syncNames($data['authors'], $data['keywords'] ?? '');
+        });
+
+        return redirect()->route('admin.papers.index')->with('status', 'Paper saved.');
+    }
+
+    public function destroy(Paper $paper)
+    {
+        if ($paper->pdf_path) {
+            Storage::disk(config('archiveit.pdf_disk'))->delete($paper->pdf_path);
+        }
+        $paper->delete();
+
+        return redirect()->route('admin.papers.index')->with('status', 'Paper deleted.');
+    }
+
+    public function programs()
+    {
+        return view('admin.programs', ['programs' => Program::withCount('papers')->orderBy('name')->get()]);
+    }
+
+    public function addProgram(Request $request)
+    {
+        $request->validate(['name' => ['required', 'string', 'max:255', function ($a, $v, $fail) {
+            if (Program::whereRaw('LOWER(name) = ?', [mb_strtolower(trim($v))])->exists() || Program::where('slug', Str::slug($v))->exists()) {
+                $fail('That program is already listed.');
+            }
+        }]], ['name.required' => 'Enter a program name.']);
+        $name = trim($request->input('name'));
+        Program::create(['name' => $name, 'slug' => Str::slug($name)]);
+
+        return back()->with('status', 'Program added.');
+    }
+
+    public function deleteProgram(Program $program)
+    {
+        $program->delete(); // papers keep existing; program_id becomes null
+
+        return back()->with('status', 'Program deleted.');
+    }
+}
