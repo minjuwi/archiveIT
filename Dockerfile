@@ -39,6 +39,8 @@ COPY . .
 
 COPY --from=frontend /app/public/build ./public/build
 
+RUN ls -lah /var/www/html/public/build && ls -lah /var/www/html/public/build/assets
+
 ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
 
 RUN sed -ri "s!/var/www/html!${APACHE_DOCUMENT_ROOT}!g" /etc/apache2/sites-available/*.conf \
