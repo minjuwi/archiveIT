@@ -1,4 +1,4 @@
-php artisan breeze:install blade<?php
+<?php
 
 return [
 
