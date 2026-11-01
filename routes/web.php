@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\AlertController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\LibraryController;
 use App\Http\Controllers\SiteController;
 use App\Http\Middleware\EnsureAdmin;
 use Illuminate\Support\Facades\Route;
@@ -9,6 +11,7 @@ use Illuminate\Support\Facades\Route;
 Route::controller(SiteController::class)->group(function () {
     Route::get('/', 'home')->name('home');
     Route::get('/search', 'search')->name('search');
+    Route::get('/search/advanced', 'advanced')->name('search.advanced');
     Route::get('/browse/all/papers', 'all')->name('browse.all');
     Route::get('/browse/all/authors', 'authors')->name('browse.authors');
     Route::get('/browse/type/{type}', 'type')->whereIn('type', ['thesis', 'capstone'])->name('browse.type');
@@ -18,6 +21,17 @@ Route::controller(SiteController::class)->group(function () {
     Route::get('/authors/{slug}', 'author')->name('author');
     Route::get('/papers/{paper}', 'show')->whereNumber('paper')->name('papers.show');
     Route::get('/papers/{paper}/pdf', 'pdf')->whereNumber('paper')->name('papers.pdf');
+    Route::get('/papers/{paper}/cited-by', 'citedBy')->whereNumber('paper')->name('papers.cited-by');
+    Route::get('/papers/{paper}/related', 'related')->whereNumber('paper')->name('papers.related');
+    Route::get('/papers/{paper}/versions', 'versions')->whereNumber('paper')->name('papers.versions');
+});
+
+Route::middleware('auth')->group(function () {
+    Route::get('/library', [LibraryController::class, 'index'])->name('library.index');
+    Route::post('/library/{paper}', [LibraryController::class, 'toggle'])->whereNumber('paper')->name('library.toggle');
+    Route::get('/alerts', [AlertController::class, 'index'])->name('alerts.index');
+    Route::post('/alerts', [AlertController::class, 'store'])->name('alerts.store');
+    Route::delete('/alerts/{alert}', [AlertController::class, 'destroy'])->name('alerts.destroy');
 });
 
 Route::redirect('/faculty/login', '/login'); // faculty sign in on the main sign-in page

@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ asset('css/archiveit.css') }}">
+  <link rel="stylesheet" href="{{ asset('css/scholar.css') }}">
   <title>@yield('title') – ArchiveIT</title>
 </head>
 <body>
@@ -18,6 +19,10 @@
       <a class="brand" href="{{ route('home') }}" aria-label="ArchiveIT home">ArchiveIT</a>
       <nav class="nav" aria-label="Main">
         <a href="{{ route('browse.authors') }}">Authors</a>
+        @auth
+          <a href="{{ route('library.index') }}">My library</a>
+          <a href="{{ route('alerts.index') }}">Alerts</a>
+        @endauth
         @php($programs = \App\Models\Program::orderBy('name')->get())
         @php($onAuthPage = request()->routeIs('login', 'admin.login', 'register'))
         @if ($onAuthPage)
@@ -85,5 +90,6 @@
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') set(false); });
 })();
 </script>
+@stack('scripts')
 </body>
 </html>

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Paper;
 use App\Models\Program;
+use App\Services\PdfText;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -24,7 +25,8 @@ class AdminController extends Controller
     public function form(?Paper $paper = null)
     {
         return view('admin.form', [
-            'paper' => $paper?->load(['authors', 'keywords']),
+            'paper' => $paper?->load(['authors', 'keywords', 'cites']),
+            'allPapers' => Paper::orderBy('title')->get(['id', 'title', 'year']),
             'programs' => Program::orderBy('name')->get(),
         ]);
     }
@@ -41,22 +43,33 @@ class AdminController extends Controller
             'abstract' => 'nullable|string',
             'keywords' => 'nullable|string',
             'pdf' => 'nullable|file|mimes:pdf|max:20480',
+            'cites' => 'nullable|array',
+            'cites.*' => 'integer|exists:papers,id',
         ]);
         $disk = config('archiveit.pdf_disk');
         $attrs = collect($data)->only(['type', 'title', 'adviser', 'year', 'program_id', 'abstract'])->all();
         $attrs['published'] = $request->boolean('published');
+        $attrs['title_key'] = Paper::titleKey($attrs['title']);
+        $wasPublished = (bool) $paper?->published;
 
         if ($request->hasFile('pdf')) {
             if ($paper?->pdf_path) {
                 Storage::disk($disk)->delete($paper->pdf_path);
             }
+            $attrs['full_text'] = PdfText::fromPath($request->file('pdf')->getRealPath());
             $attrs['pdf_path'] = $request->file('pdf')->store('papers', $disk);
         }
 
-        DB::transaction(function () use (&$paper, $attrs, $data) {
+        DB::transaction(function () use (&$paper, $attrs, $data, $request) {
             $paper = $paper ? tap($paper)->update($attrs) : Paper::create($attrs);
             $paper->syncNames($data['authors'], $data['keywords'] ?? '');
+            $paper->cites()->sync(array_values(array_diff($request->input('cites', []), [$paper->id])));
+            $paper->autoCite();
         });
+
+        if ($paper->published && ! $wasPublished) {
+            $paper->notifyAlerts();
+        }
 
         return redirect()->route('admin.papers.index')->with('status', 'Paper saved.');
     }

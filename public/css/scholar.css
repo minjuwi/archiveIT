@@ -1,0 +1,15 @@
+/* Scholar-style additions (sort bar, cite box, library, alerts) */
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; margin: 0 0 1.25rem; padding: .65rem 0; border-block: 1px solid var(--line); font-size: .95rem; }
+.tools a.on { font-weight: 600; text-decoration: none; color: #800000; }
+.tools .sep { color: var(--muted); }
+.inline-form { display: inline; margin: 0; }
+.paper-links { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1rem; margin: .55rem 0 0; font-size: .9rem; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; margin: 1rem 0; }
+.cite-box { max-width: 640px; width: calc(100% - 2rem); border: 1px solid var(--line); border-radius: 6px; padding: 1.5rem; }
+.cite-box::backdrop { background: rgba(0, 0, 0, .4); }
+.cite-box p.ref { padding-left: 2rem; text-indent: -2rem; margin: 1rem 0; line-height: 1.5; overflow-wrap: anywhere; }
+.adv { margin: .7rem 0 0; font-size: .9rem; }
+.adv a { color: #f4e3a2; }
+.alert-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .9rem 0; border-bottom: 1px solid var(--line); }
+.adv-form { max-width: 760px; }
+.adv-form .field-row { grid-template-columns: 1fr 1fr; }

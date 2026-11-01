@@ -3,3 +3,4 @@
   <input id="q" type="search" name="q" value="{{ $term ?? '' }}" placeholder="Search by title, author, adviser, or keyword" autocomplete="off">
   <button type="submit" class="btn {{ ($inline ?? false) ? '' : 'btn-gold' }}">Search</button>
 </form>
+@unless ($inline ?? false)<p class="adv"><a href="{{ route('search.advanced') }}">Advanced search</a></p>@endunless

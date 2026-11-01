@@ -6,6 +6,7 @@ use App\Models\Author;
 use App\Models\Keyword;
 use App\Models\Paper;
 use App\Models\Program;
+use App\Services\PaperSearch;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -17,24 +18,35 @@ class SiteController extends Controller
     {
         $pub = fn ($q) => $q->published();
         return view('home', [
-            'latest' => Paper::published()->with(['authors', 'program'])->latestFirst()->limit(4)->get(),
+            'latest' => Paper::published()->with(['authors', 'program'])->withCount('citedBy')->latestFirst()->limit(4)->get(),
             'popular' => Keyword::whereHas('papers', $pub)->withCount(['papers' => $pub])->orderByDesc('papers_count')->orderBy('name')->limit(5)->get(),
             'topAuthors' => Author::whereHas('papers', $pub)->withCount(['papers' => $pub])->orderByDesc('papers_count')->orderBy('name')->limit(6)->get(),
         ]);
     }
 
-    private function list(string $heading, ?string $sub, ?Builder $q = null, string $term = '')
+    /** One list page for every browse/search screen. $tools shows the sort + "since" bar. */
+    private function list(string $heading, ?string $sub, ?Builder $q = null, array $params = [], bool $tools = false)
     {
-        $papers = ($q ?? Paper::query())->published()->with(['authors', 'program'])->latestFirst()->paginate(15)->withQueryString();
-        return view('browse', compact('heading', 'sub', 'papers', 'term'));
+        $q = PaperSearch::apply(($q ?? Paper::query())->published(), $params);
+        $papers = PaperSearch::sort($q, $params)->with(['authors', 'program'])->withCount('citedBy')->paginate(15)->withQueryString();
+
+        return view('browse', ['heading' => $heading, 'sub' => $sub, 'papers' => $papers, 'term' => $params['q'] ?? '', 'params' => $params, 'tools' => $tools]);
     }
 
     public function all() { return $this->list('All papers', 'Every thesis and capstone project in the repository.'); }
 
     public function search(Request $request)
     {
-        $term = trim((string) $request->query('q', ''));
-        return $this->list($term ? "Results for “{$term}”" : 'Search', null, $term ? Paper::search($term) : null, $term);
+        $params = PaperSearch::params($request);
+        $filters = collect($params)->except('sort')->isNotEmpty();
+        $heading = ! empty($params['q']) ? "Results for “{$params['q']}”" : ($filters ? 'Search results' : 'Search');
+
+        return $this->list($heading, null, null, $params, true);
+    }
+
+    public function advanced(Request $request)
+    {
+        return view('search.advanced', ['programs' => Program::orderBy('name')->get(), 'params' => PaperSearch::params($request)]);
     }
 
     public function type(string $type)
@@ -57,10 +69,14 @@ class SiteController extends Controller
         return $this->list("Keyword: {$k->name}", null, Paper::whereHas('keywords', fn ($q) => $q->where('keywords.slug', $slug)));
     }
 
+    /** Author profile with citation metrics (counted from citations inside this repository). */
     public function author(string $slug)
     {
         $a = Author::where('slug', $slug)->whereHas('papers', fn ($q) => $q->published())->firstOrFail();
-        return $this->list($a->name, 'Papers by this author.', Paper::whereHas('authors', fn ($q) => $q->where('authors.slug', $slug)));
+        $papers = $a->papers()->published()->with(['authors', 'program'])->withCount('citedBy')->get()
+            ->sortBy([['cited_by_count', 'desc'], ['year', 'desc']])->values();
+
+        return view('author', ['a' => $a, 'papers' => $papers, 'm' => Author::metrics($papers)]);
     }
 
     public function authors()
@@ -77,7 +93,31 @@ class SiteController extends Controller
 
     public function show(Paper $paper)
     {
-        return view('paper', ['paper' => $this->visible($paper)->load(['authors', 'keywords', 'program'])]);
+        $this->visible($paper)->load(['authors', 'keywords', 'program'])->loadCount('citedBy');
+
+        return view('paper', [
+            'paper' => $paper,
+            'versions' => Paper::published()->where('title_key', $paper->title_key)->count(),
+            'saved' => auth()->check() && in_array($paper->id, auth()->user()->savedIds()),
+        ]);
+    }
+
+    public function citedBy(Paper $paper)
+    {
+        $this->visible($paper);
+        return $this->list("Cited by: {$paper->title}", 'Papers in this repository that cite it.', $paper->citedBy()->getQuery());
+    }
+
+    public function related(Paper $paper)
+    {
+        $this->visible($paper);
+        return $this->list("Related to: {$paper->title}", 'Papers that share keywords with it.', $paper->relatedQuery());
+    }
+
+    public function versions(Paper $paper)
+    {
+        $this->visible($paper);
+        return $this->list("All versions: {$paper->title}", 'Papers with the same title.', Paper::where('title_key', $paper->title_key));
     }
 
     public function pdf(Paper $paper)

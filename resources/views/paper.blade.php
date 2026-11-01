@@ -16,6 +16,25 @@
     <div><dt>Campus</dt><dd>{{ config('archiveit.campus') }}</dd></div>
   </dl>
   @if ($paper->pdf_path)<p><a class="btn" href="{{ route('papers.pdf', $paper) }}">View PDF</a></p>@endif
+  <div class="actions">
+    <button type="button" class="btn btn-ghost" data-open="cite">Cite</button>
+    @auth
+      <form class="inline-form" method="POST" action="{{ route('library.toggle', $paper) }}">@csrf<button type="submit" class="btn btn-ghost">{{ $saved ? 'Saved ✓' : 'Save' }}</button></form>
+    @else
+      <a class="btn btn-ghost" href="{{ route('login') }}">Save</a>
+    @endauth
+    <a href="{{ route('papers.cited-by', $paper) }}">Cited by {{ $paper->cited_by_count }}</a>
+    <a href="{{ route('papers.related', $paper) }}">Related articles</a>
+    @if ($versions > 1)<a href="{{ route('papers.versions', $paper) }}">All {{ $versions }} versions</a>@endif
+  </div>
+  <dialog id="cite" class="cite-box">
+    <h2>Cite (APA)</h2>
+    <p class="ref">{!! $paper->apa(true) !!}</p>
+    <div class="actions">
+      <button type="button" class="btn" data-copy="{{ $paper->apa() }}">Copy</button>
+      <form method="dialog"><button class="btn btn-ghost">Close</button></form>
+    </div>
+  </dialog>
   <h2>Abstract</h2>
   @if ($paper->abstract)<p class="abstract">{{ $paper->abstract }}</p>@else<p class="muted">No abstract was provided for this paper.</p>@endif
   @if ($paper->keywords->isNotEmpty())
@@ -24,3 +43,9 @@
   @endif
 </article>
 @endsection
+@push('scripts')
+<script>
+document.querySelectorAll('[data-open]').forEach(function (b) { b.addEventListener('click', function () { document.getElementById(b.dataset.open).showModal(); }); });
+document.querySelectorAll('[data-copy]').forEach(function (b) { b.addEventListener('click', function () { navigator.clipboard.writeText(b.dataset.copy).then(function () { b.textContent = 'Copied'; }); }); });
+</script>
+@endpush

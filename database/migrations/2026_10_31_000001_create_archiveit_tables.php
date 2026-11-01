@@ -9,9 +9,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('users', function (Blueprint $t) {
-            $t->string('role')->default('student')->index();
-            $t->string('id_number')->nullable()->unique();
-            $t->string('department')->nullable();
+            if (! Schema::hasColumn('users', 'role')) { $t->string('role')->default('student')->index(); }
+            if (! Schema::hasColumn('users', 'id_number')) { $t->string('id_number')->nullable()->unique(); }
+            if (! Schema::hasColumn('users', 'department')) { $t->string('department')->nullable(); }
         });
         foreach (['programs', 'authors', 'keywords'] as $name) {
             Schema::create($name, function (Blueprint $t) {

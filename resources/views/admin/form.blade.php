@@ -24,6 +24,10 @@
   </div>
   <div class="field"><label for="abstract">Abstract</label><textarea id="abstract" name="abstract" rows="8">{{ old('abstract', $paper->abstract ?? '') }}</textarea></div>
   <div class="field"><label for="keywords">Keywords <span class="muted">Separated by commas</span></label><input id="keywords" name="keywords" value="{{ old('keywords', $paper?->keywords->pluck('name')->join(', ')) }}"></div>
+  <div class="field"><label for="cites">Papers cited by this paper <span class="muted">Optional. Hold Ctrl or Cmd to pick several. Citations are also found automatically from the PDF text.</span></label>
+    <select id="cites" name="cites[]" multiple size="5">
+      @foreach ($allPapers as $p)@continue($paper && $p->id === $paper->id)<option value="{{ $p->id }}" @selected(in_array($p->id, old('cites', $paper?->cites->pluck('id')->all() ?? [])))>{{ $p->title }} ({{ $p->year }})</option>@endforeach
+    </select></div>
   <div class="field"><label for="pdf">PDF file <span class="muted">Up to 20 MB</span></label><input id="pdf" type="file" name="pdf" accept="application/pdf">
     @if ($paper?->pdf_path)<p class="muted small">A PDF is on file. Choose a new one to replace it.</p>@endif
     @error('pdf')<p class="error">{{ $message }}</p>@enderror</div>

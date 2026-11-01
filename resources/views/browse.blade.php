@@ -1,17 +1,46 @@
 @extends('layouts.public')
 @section('title', $heading)
 @section('content')
+@php($sort = $params['sort'] ?? ($term !== '' ? 'relevance' : 'newest'))
+@php($hasQuery = collect($params)->except('sort')->isNotEmpty())
 <section class="wrap section">
   <div class="page-head">
     <h1>{{ $heading }}</h1>
     @if ($sub)<p class="muted">{{ $sub }}</p>@endif
     @include('partials.search', ['inline' => true])
   </div>
+  @if ($tools)
+    <div class="tools">
+      <span class="muted">Sort by</span>
+      @foreach (['relevance' => 'Relevance', 'newest' => 'Newest', 'oldest' => 'Oldest'] as $k => $l)
+        <a @class(['on' => $sort === $k]) href="{{ request()->fullUrlWithQuery(['sort' => $k, 'page' => null]) }}">{{ $l }}</a>
+      @endforeach
+      <span class="sep">|</span>
+      <span class="muted">Since</span>
+      <a @class(['on' => empty($params['since'])]) href="{{ request()->fullUrlWithQuery(['since' => null, 'page' => null]) }}">Any time</a>
+      @foreach ([now()->year, now()->year - 1, now()->year - 4] as $y)
+        <a @class(['on' => ($params['since'] ?? null) == $y]) href="{{ request()->fullUrlWithQuery(['since' => $y, 'page' => null]) }}">{{ $y }}</a>
+      @endforeach
+      <span class="sep">|</span>
+      <a href="{{ route('search.advanced', $params) }}">Advanced search</a>
+      @if ($hasQuery)
+        @auth
+          <form class="inline-form" method="POST" action="{{ route('alerts.store') }}">
+            @csrf
+            @foreach (Arr::except($params, ['sort']) as $k => $v)<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endforeach
+            <button type="submit" class="linkbtn">Create alert</button>
+          </form>
+        @else
+          <a href="{{ route('login') }}">Sign in to create an alert</a>
+        @endauth
+      @endif
+    </div>
+  @endif
   @forelse ($papers as $paper)
     @include('partials.paper-card')
   @empty
-    @include('partials.empty', $term
-      ? ['title' => 'No matches', 'body' => 'Try a different title, author, adviser, or keyword.']
+    @include('partials.empty', $hasQuery || $term
+      ? ['title' => 'No matches', 'body' => 'Try a different title, author, adviser, keyword, or a wider year range.']
       : ['title' => 'No papers yet', 'body' => 'Published papers in this category will appear here.'])
   @endforelse
   @if ($papers->hasPages())
