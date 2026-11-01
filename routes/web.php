@@ -7,6 +7,9 @@ use App\Http\Controllers\LibraryController;
 use App\Http\Controllers\SiteController;
 use App\Http\Middleware\EnsureAdmin;
 use Illuminate\Support\Facades\Route;
+use App\Models\User;
+use App\Models\Program;
+use Illuminate\Http\Request;
 
 Route::controller(SiteController::class)->group(function () {
     Route::get('/', 'home')->name('home');
@@ -52,9 +55,28 @@ Route::prefix('admin')->name('admin.')->middleware(EnsureAdmin::class)->controll
     Route::get('papers/new', 'form')->name('papers.create');
     Route::get('papers/{paper}/edit', 'form')->name('papers.edit');
     Route::post('papers', 'save')->name('papers.store');
+    Route::post('papers/abstract', 'abstractFromPdf')->name('papers.abstract');
     Route::put('papers/{paper}', 'save')->name('papers.update');
     Route::delete('papers/{paper}', 'destroy')->name('papers.destroy');
     Route::get('programs', 'programs')->name('programs.index');
     Route::post('programs', 'addProgram')->name('programs.store');
     Route::delete('programs/{program}', 'deleteProgram')->name('programs.destroy');
+});
+Route::get('/setup-test', function () {
+    // 1. Create a Program manually via code
+    $program = Program::create([
+        'name' => 'Bachelor of Science in Information Technology',
+        'slug' => 'bs-computer-science'
+    ]);
+
+    // 2. Create a User manually via code
+    User::create([
+        'name' => 'Test Student',
+        'email' => 'student@example.com',
+        'password' => bcrypt('password'), // Always hash passwords!
+        'role' => 'student',
+        // 'program_id' => $program->id, // if you have this column
+    ]);
+
+    return "Test data created successfully!";
 });

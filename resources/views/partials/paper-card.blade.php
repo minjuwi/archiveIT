@@ -6,8 +6,11 @@
     <span>{{ $paper->year }}</span>
     @if ($paper->program)<span>{{ $paper->program->name }}</span>@endif
   </p>
-  @if ($paper->abstract)<p class="paper-snippet">{{ mb_strlen($paper->abstract) > 220 ? rtrim(mb_substr($paper->abstract, 0, 217)) . '…' : $paper->abstract }}</p>@endif
+  @if ($paper->abstract)
+    <details class="abs"><summary>Abstract</summary><p>{{ $paper->abstract }}</p></details>
+  @endif
   <p class="paper-links">
+    @if ($paper->pdf_path)@include('partials.pdf-button', ['paper' => $paper, 'class' => 'linkbtn'])@endif
     <a href="{{ route('papers.cited-by', $paper) }}">Cited by {{ $paper->cited_by_count ?? 0 }}</a>
     <a href="{{ route('papers.related', $paper) }}">Related articles</a>
     @auth

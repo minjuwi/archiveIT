@@ -124,6 +124,14 @@ class SiteController extends Controller
     {
         $this->visible($paper);
         abort_unless($paper->pdf_path, 404);
-        return Storage::disk(config('archiveit.pdf_disk'))->response($paper->pdf_path, Str::slug($paper->title) . '.pdf', ['Content-Type' => 'application/pdf']);
+        if (config('archiveit.pdf_requires_login') && ! auth()->check()) {
+            return redirect()->guest(route('login'));
+        }
+        $disk = Storage::disk(config('archiveit.pdf_disk'));
+        $name = Str::slug($paper->title) . '.pdf';
+
+        return request()->boolean('download')
+            ? $disk->download($paper->pdf_path, $name)
+            : $disk->response($paper->pdf_path, $name, ['Content-Type' => 'application/pdf']);
     }
 }

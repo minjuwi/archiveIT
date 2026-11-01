@@ -57,6 +57,9 @@ class AdminController extends Controller
                 Storage::disk($disk)->delete($paper->pdf_path);
             }
             $attrs['full_text'] = PdfText::fromPath($request->file('pdf')->getRealPath());
+            if (blank($attrs['abstract'] ?? null) && $attrs['full_text']) {
+                $attrs['abstract'] = PdfText::abstract($attrs['full_text']); // admin left it empty: use the PDF's abstract
+            }
             $attrs['pdf_path'] = $request->file('pdf')->store('papers', $disk);
         }
 
@@ -72,6 +75,20 @@ class AdminController extends Controller
         }
 
         return redirect()->route('admin.papers.index')->with('status', 'Paper saved.');
+    }
+
+    /** Used by the "Fill abstract from PDF" button on the paper form. */
+    public function abstractFromPdf(Request $request)
+    {
+        $request->validate(['pdf' => 'required|file|mimes:pdf|max:20480']);
+        if (! class_exists(\Smalot\PdfParser\Parser::class)) {
+            return response()->json(['ok' => false, 'message' => 'The PDF reader is not installed. Run: composer require smalot/pdfparser']);
+        }
+        $abstract = PdfText::abstract(PdfText::fromPath($request->file('pdf')->getRealPath()));
+
+        return response()->json($abstract
+            ? ['ok' => true, 'abstract' => $abstract]
+            : ['ok' => false, 'message' => 'No abstract was found in this PDF. Please type it in.']);
     }
 
     public function destroy(Paper $paper)

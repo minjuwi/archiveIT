@@ -13,3 +13,20 @@
 .alert-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .9rem 0; border-bottom: 1px solid var(--line); }
 .adv-form { max-width: 760px; }
 .adv-form .field-row { grid-template-columns: 1fr 1fr; }
+
+/* Browse papers: the menu opens on hover; clicking the button goes to the landing page (touch screens tap to open) */
+@media (hover: hover) {
+  .menu:hover .menu-panel, .menu:focus-within .menu-panel { display: grid; }
+}
+
+/* Abstract toggle on cards and the in-site PDF viewer */
+.abs { margin: .6rem 0 0; }
+.abs summary { cursor: pointer; display: inline-block; font-weight: 600; color: #800000; }
+.abs[open] summary { margin-bottom: .35rem; }
+.abs p { margin: 0; line-height: 1.6; white-space: pre-line; }
+.pdf-viewer { width: min(980px, 96vw); height: 90vh; padding: 0; border: 0; border-radius: 6px; }
+.pdf-viewer[open] { display: flex; flex-direction: column; }
+.pdf-viewer::backdrop { background: rgba(0, 0, 0, .55); }
+.pdf-viewer header { display: flex; align-items: center; gap: .6rem; padding: .7rem 1rem; border-bottom: 1px solid var(--line); }
+.pdf-viewer header strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pdf-viewer iframe { flex: 1; width: 100%; border: 0; }

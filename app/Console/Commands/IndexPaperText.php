@@ -27,7 +27,8 @@ class IndexPaperText extends Command
                 $this->warn("Missing file for #{$paper->id}");
                 continue;
             }
-            $paper->forceFill(['full_text' => PdfText::fromContent($disk->get($paper->pdf_path))])->save();
+            $text = PdfText::fromContent($disk->get($paper->pdf_path));
+            $paper->forceFill(['full_text' => $text, 'abstract' => $paper->abstract ?: PdfText::abstract($text)])->save();
             $paper->autoCite();
             $n++;
         }

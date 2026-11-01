@@ -29,9 +29,34 @@
       @foreach ($allPapers as $p)@continue($paper && $p->id === $paper->id)<option value="{{ $p->id }}" @selected(in_array($p->id, old('cites', $paper?->cites->pluck('id')->all() ?? [])))>{{ $p->title }} ({{ $p->year }})</option>@endforeach
     </select></div>
   <div class="field"><label for="pdf">PDF file <span class="muted">Up to 20 MB</span></label><input id="pdf" type="file" name="pdf" accept="application/pdf">
+    <p class="small"><button type="button" class="btn btn-ghost btn-small" id="fill-abstract">Fill abstract from PDF</button> <span id="abstract-status" class="muted small"></span></p>
     @if ($paper?->pdf_path)<p class="muted small">A PDF is on file. Choose a new one to replace it.</p>@endif
     @error('pdf')<p class="error">{{ $message }}</p>@enderror</div>
   <label class="check"><input type="checkbox" name="published" value="1" @checked(old('published', $paper->published ?? false))> Publish this paper so it appears on the public site</label>
   <div class="form-actions"><button class="btn" type="submit">Save paper</button><a class="btn btn-ghost" href="{{ route('admin.papers.index') }}">Cancel</a></div>
 </form>
+<script>
+(function () {
+  var btn = document.getElementById('fill-abstract'), status = document.getElementById('abstract-status');
+  if (!btn) return;
+  btn.addEventListener('click', function () {
+    var file = document.getElementById('pdf').files[0];
+    if (!file) { status.textContent = 'Choose a PDF file first.'; return; }
+    var form = btn.closest('form'), data = new FormData();
+    data.append('pdf', file);
+    data.append('_token', form.querySelector('input[name=_token]').value);
+    status.textContent = 'Reading the PDF…';
+    fetch('{{ route('admin.papers.abstract') }}', { method: 'POST', body: data, headers: { 'Accept': 'application/json' } })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        var box = document.getElementById('abstract');
+        if (!j.ok) { status.textContent = j.message || 'Could not read the PDF.'; return; }
+        if (box.value.trim() && !confirm('Replace the abstract you already typed?')) { status.textContent = ''; return; }
+        box.value = j.abstract;
+        status.textContent = 'Abstract filled in. Please check it before saving.';
+      })
+      .catch(function () { status.textContent = 'Could not read the PDF. Please type the abstract in.'; });
+  });
+})();
+</script>
 @endsection

@@ -29,7 +29,7 @@
           <a href="{{ route('home') }}">Browse papers</a>
         @else
         <div class="menu" id="browse">
-          <button type="button" class="menu-btn" aria-haspopup="true" aria-expanded="false" aria-controls="browse-menu">Browse papers <span aria-hidden="true">▾</span></button>
+          <a class="menu-btn" href="{{ route('home') }}" aria-haspopup="true" aria-controls="browse-menu">Browse papers <span aria-hidden="true">▾</span></a>
           <div class="menu-panel" id="browse-menu">
             <div>
               <h4>By type</h4>
@@ -85,9 +85,42 @@
   if (!menu) return;
   var btn = menu.querySelector('.menu-btn');
   function set(o) { menu.classList.toggle('is-open', o); btn.setAttribute('aria-expanded', o ? 'true' : 'false'); }
-  btn.addEventListener('click', function () { set(!menu.classList.contains('is-open')); });
+  // Mouse: hover shows the menu and a click goes to the landing page. Touch: a tap opens the menu instead.
+  btn.addEventListener('click', function (e) {
+    if (window.matchMedia('(hover: none)').matches) { e.preventDefault(); set(!menu.classList.contains('is-open')); }
+  });
   document.addEventListener('pointerdown', function (e) { if (!menu.contains(e.target)) set(false); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') set(false); });
+})();
+</script>
+<dialog id="pdf-viewer" class="pdf-viewer" aria-label="PDF viewer">
+  <header>
+    <strong id="pdf-title">PDF</strong>
+    <a class="btn btn-ghost btn-small" id="pdf-download" href="#">Download</a>
+    <a class="btn btn-ghost btn-small" id="pdf-tab" href="#" target="_blank" rel="noopener">Open in new tab</a>
+    <button type="button" class="btn btn-small" id="pdf-close">Close</button>
+  </header>
+  <iframe id="pdf-frame" title="PDF viewer"></iframe>
+</dialog>
+<script>
+(function () {
+  var d = document.getElementById('pdf-viewer');
+  if (!d || !d.showModal) return;
+  var f = document.getElementById('pdf-frame');
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-pdf]');
+    if (!b) return;
+    e.preventDefault();
+    var u = b.dataset.pdf;
+    document.getElementById('pdf-title').textContent = b.dataset.title || 'PDF';
+    document.getElementById('pdf-download').href = u + (u.indexOf('?') > -1 ? '&' : '?') + 'download=1';
+    document.getElementById('pdf-tab').href = u;
+    f.src = u;
+    d.showModal();
+  });
+  document.getElementById('pdf-close').addEventListener('click', function () { d.close(); });
+  d.addEventListener('close', function () { f.src = 'about:blank'; });
+  d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
 })();
 </script>
 @stack('scripts')

@@ -15,7 +15,7 @@
     <div><dt>Year</dt><dd>{{ $paper->year }}</dd></div>
     <div><dt>Campus</dt><dd>{{ config('archiveit.campus') }}</dd></div>
   </dl>
-  @if ($paper->pdf_path)<p><a class="btn" href="{{ route('papers.pdf', $paper) }}">View PDF</a></p>@endif
+  @if ($paper->pdf_path)<p>@include('partials.pdf-button', ['paper' => $paper, 'class' => 'btn'])</p>@endif
   <div class="actions">
     <button type="button" class="btn btn-ghost" data-open="cite">Cite</button>
     @auth
