@@ -1,15 +1,14 @@
 <?php
 
 use App\Http\Controllers\AdminController;
-use App\Http\Controllers\AlertController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ImageSearchController;
 use App\Http\Controllers\LibraryController;
 use App\Http\Controllers\SiteController;
 use App\Http\Middleware\EnsureAdmin;
 use Illuminate\Support\Facades\Route;
-use App\Models\User;
-use App\Models\Program;
-use Illuminate\Http\Request;
+
+Route::post('/search/image', ImageSearchController::class)->middleware('throttle:10,1')->name('search.image');
 
 Route::controller(SiteController::class)->group(function () {
     Route::get('/', 'home')->name('home');
@@ -32,9 +31,6 @@ Route::controller(SiteController::class)->group(function () {
 Route::middleware('auth')->group(function () {
     Route::get('/library', [LibraryController::class, 'index'])->name('library.index');
     Route::post('/library/{paper}', [LibraryController::class, 'toggle'])->whereNumber('paper')->name('library.toggle');
-    Route::get('/alerts', [AlertController::class, 'index'])->name('alerts.index');
-    Route::post('/alerts', [AlertController::class, 'store'])->name('alerts.store');
-    Route::delete('/alerts/{alert}', [AlertController::class, 'destroy'])->name('alerts.destroy');
 });
 
 Route::redirect('/faculty/login', '/login'); // faculty sign in on the main sign-in page
@@ -61,22 +57,4 @@ Route::prefix('admin')->name('admin.')->middleware(EnsureAdmin::class)->controll
     Route::get('programs', 'programs')->name('programs.index');
     Route::post('programs', 'addProgram')->name('programs.store');
     Route::delete('programs/{program}', 'deleteProgram')->name('programs.destroy');
-});
-Route::get('/setup-test', function () {
-    // 1. Create a Program manually via code
-    $program = Program::create([
-        'name' => 'Bachelor of Science in Information Technology',
-        'slug' => 'bs-computer-science'
-    ]);
-
-    // 2. Create a User manually via code
-    User::create([
-        'name' => 'Test Student',
-        'email' => 'student@example.com',
-        'password' => bcrypt('password'), // Always hash passwords!
-        'role' => 'student',
-        // 'program_id' => $program->id, // if you have this column
-    ]);
-
-    return "Test data created successfully!";
 });

@@ -23,17 +23,6 @@
       @endforeach
       <span class="sep">|</span>
       <a href="{{ route('search.advanced', $params) }}">Advanced search</a>
-      @if ($hasQuery)
-        @auth
-          <form class="inline-form" method="POST" action="{{ route('alerts.store') }}">
-            @csrf
-            @foreach (Arr::except($params, ['sort']) as $k => $v)<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endforeach
-            <button type="submit" class="linkbtn">Create alert</button>
-          </form>
-        @else
-          <a href="{{ route('login') }}">Sign in to create an alert</a>
-        @endauth
-      @endif
     </div>
   @endif
   @forelse ($papers as $paper)

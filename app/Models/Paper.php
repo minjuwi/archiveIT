@@ -4,9 +4,6 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use App\Models\SearchAlert;
-use App\Notifications\PaperMatchedAlert;
-use App\Services\PaperSearch;
 use Illuminate\Support\Str;
 
 class Paper extends Model
@@ -163,19 +160,5 @@ class Paper extends Model
         $title = $html ? '<em>' . e($this->title) . '</em>' : $this->title;
 
         return $e($this->apaAuthors()) . " ({$this->year}). {$title} [{$kind}, " . $e(config('archiveit.campus')) . ']. ArchiveIT. ' . $e(route('papers.show', $this));
-    }
-
-    /** Email everyone whose saved search matches this paper. Call once when a paper becomes published. */
-    public function notifyAlerts(): void
-    {
-        foreach (SearchAlert::with('user')->get() as $alert) {
-            if ($alert->user && PaperSearch::matches($this, $alert->params ?? [])) {
-                try {
-                    $alert->user->notify(new PaperMatchedAlert($this));
-                } catch (\Throwable $e) {
-                    report($e);
-                }
-            }
-        }
     }
 }

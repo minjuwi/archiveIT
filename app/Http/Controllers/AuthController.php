@@ -16,6 +16,10 @@ class AuthController extends Controller
 
     public function form(string $role)
     {
+        // "Sign in to view PDF" sends people here with ?next=<page>; return them there after login.
+        if (($next = request('next')) && is_string($next) && str_starts_with($next, url('/'))) {
+            session(['url.intended' => $next]);
+        }
         [$title, $heading, $label] = self::PAGES[$role];
         return view('auth.login', compact('role', 'title', 'heading', 'label'));
     }
@@ -43,7 +47,7 @@ class AuthController extends Controller
 
         return $role === 'admin'
             ? redirect()->intended(route('admin.papers.index'))
-            : redirect()->route('home');
+            : redirect()->intended(route('home'));
     }
 
     public function registerForm()
@@ -68,7 +72,7 @@ class AuthController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->route('home')->with('status', 'Your student account has been created.');
+        return redirect()->intended(route('home'))->with('status', 'Your student account has been created.');
     }
 
     public function logout(Request $request)

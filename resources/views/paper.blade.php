@@ -17,15 +17,15 @@
   </dl>
   @if ($paper->pdf_path)<p>@include('partials.pdf-button', ['paper' => $paper, 'class' => 'btn'])</p>@endif
   <div class="actions">
-    <button type="button" class="btn btn-ghost" data-open="cite">Cite</button>
+    <button type="button" class="chip-btn" data-open="cite">Cite</button>
     @auth
-      <form class="inline-form" method="POST" action="{{ route('library.toggle', $paper) }}">@csrf<button type="submit" class="btn btn-ghost">{{ $saved ? 'Saved ✓' : 'Save' }}</button></form>
+      <form class="inline-form" method="POST" action="{{ route('library.toggle', $paper) }}">@csrf<button type="submit" @class(['chip-btn', 'saved' => $saved])>{{ $saved ? '★ Saved' : '☆ Save' }}</button></form>
     @else
-      <a class="btn btn-ghost" href="{{ route('login') }}">Save</a>
+      <a class="chip-btn" href="{{ route('login') }}">☆ Save</a>
     @endauth
-    <a href="{{ route('papers.cited-by', $paper) }}">Cited by {{ $paper->cited_by_count }}</a>
-    <a href="{{ route('papers.related', $paper) }}">Related articles</a>
-    @if ($versions > 1)<a href="{{ route('papers.versions', $paper) }}">All {{ $versions }} versions</a>@endif
+    <a class="chip-btn" href="{{ route('papers.cited-by', $paper) }}">Cited by {{ $paper->cited_by_count }}</a>
+    <a class="chip-btn" href="{{ route('papers.related', $paper) }}">Related articles</a>
+    @if ($versions > 1)<a class="chip-btn" href="{{ route('papers.versions', $paper) }}">All {{ $versions }} versions</a>@endif
   </div>
   <dialog id="cite" class="cite-box">
     <h2>Cite (APA)</h2>

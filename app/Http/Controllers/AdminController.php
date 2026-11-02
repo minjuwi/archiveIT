@@ -50,7 +50,6 @@ class AdminController extends Controller
         $attrs = collect($data)->only(['type', 'title', 'adviser', 'year', 'program_id', 'abstract'])->all();
         $attrs['published'] = $request->boolean('published');
         $attrs['title_key'] = Paper::titleKey($attrs['title']);
-        $wasPublished = (bool) $paper?->published;
 
         if ($request->hasFile('pdf')) {
             if ($paper?->pdf_path) {
@@ -69,10 +68,6 @@ class AdminController extends Controller
             $paper->cites()->sync(array_values(array_diff($request->input('cites', []), [$paper->id])));
             $paper->autoCite();
         });
-
-        if ($paper->published && ! $wasPublished) {
-            $paper->notifyAlerts();
-        }
 
         return redirect()->route('admin.papers.index')->with('status', 'Paper saved.');
     }

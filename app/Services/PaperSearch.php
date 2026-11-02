@@ -5,7 +5,7 @@ namespace App\Services;
 use App\Models\Paper;
 use Illuminate\Database\Eloquent\Builder;
 
-/** Shared by the search page, advanced search and alerts. */
+/** Shared by the search page, and advanced search. */
 class PaperSearch
 {
     public static function params($input): array
@@ -75,10 +75,5 @@ class PaperSearch
         }
 
         return $q->latestFirst();
-    }
-
-    public static function matches(Paper $paper, array $params): bool
-    {
-        return self::apply(Paper::published()->whereKey($paper->id), $params)->exists();
     }
 }

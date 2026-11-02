@@ -30,11 +30,6 @@ class User extends Authenticatable
         return $this->belongsToMany(Paper::class, 'library_items')->withTimestamps();
     }
 
-    public function alerts()
-    {
-        return $this->hasMany(SearchAlert::class);
-    }
-
     public function savedIds(): array
     {
         return $this->savedIdsCache ??= $this->library()->pluck('papers.id')->all();

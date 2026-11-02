@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#800000">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%23800000'/%3E%3Cpath d='M15 48 29 15h7l14 33h-9l-3-8H26l-3 8zm14-16h7l-3-9z' fill='%23D4AF37'/%3E%3C/svg%3E">
@@ -17,11 +18,13 @@
   <header class="topbar">
     <div class="wrap topbar-inner">
       <a class="brand" href="{{ route('home') }}" aria-label="ArchiveIT home">ArchiveIT</a>
-      <nav class="nav" aria-label="Main">
+      <button type="button" class="nav-toggle" aria-label="Menu" aria-expanded="false" aria-controls="main-nav">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 6h18v2H3V6Zm0 5h18v2H3v-2Zm0 5h18v2H3v-2Z"/></svg>
+      </button>
+      <nav class="nav" id="main-nav" aria-label="Main">
         <a href="{{ route('browse.authors') }}">Authors</a>
         @auth
           <a href="{{ route('library.index') }}">My library</a>
-          <a href="{{ route('alerts.index') }}">Alerts</a>
         @endauth
         @php($programs = \App\Models\Program::orderBy('name')->get())
         @php($onAuthPage = request()->routeIs('login', 'admin.login', 'register'))
@@ -121,6 +124,57 @@
   document.getElementById('pdf-close').addEventListener('click', function () { d.close(); });
   d.addEventListener('close', function () { f.src = 'about:blank'; });
   d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
+})();
+</script>
+<script>
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('[data-abs]');
+  if (!b) return;
+  var panel = document.getElementById(b.dataset.abs), open = panel.hidden;
+  panel.hidden = !open;
+  b.setAttribute('aria-expanded', open ? 'true' : 'false');
+  b.classList.toggle('on', open);
+});
+</script>
+<script>
+(function () {
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-ocr]');
+    if (b) b.closest('form').querySelector('[data-ocr-file]').click();
+  });
+  document.addEventListener('change', function (e) {
+    var file = e.target.closest('[data-ocr-file]');
+    if (!file || !file.files[0]) return;
+    var form = file.closest('form'), btn = form.querySelector('[data-ocr]'), input = form.querySelector('input[name=q]');
+    var status = form.nextElementSibling;
+    var data = new FormData();
+    data.append('image', file.files[0]);
+    data.append('_token', document.querySelector('meta[name=csrf-token]').content);
+    status.hidden = false; status.textContent = 'Reading the image…'; btn.disabled = true;
+    fetch(btn.dataset.url, { method: 'POST', body: data, headers: { 'Accept': 'application/json' } })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (res) {
+        if (res.ok && res.j.ok) {
+          input.value = res.j.query; input.focus();
+          status.textContent = 'Text found. Check the words, then press Search.';
+        } else {
+          var errs = res.j.errors && res.j.errors.image;
+          status.textContent = res.j.message || (errs && errs[0]) || 'The image could not be read.';
+        }
+      })
+      .catch(function () { status.textContent = 'The image could not be read. Please try again.'; })
+      .then(function () { btn.disabled = false; file.value = ''; });
+  });
+})();
+</script>
+<script>
+(function () {
+  var bar = document.querySelector('.topbar'), t = document.querySelector('.nav-toggle');
+  if (!bar || !t) return;
+  t.addEventListener('click', function () {
+    var open = bar.classList.toggle('nav-open');
+    t.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
 })();
 </script>
 @stack('scripts')

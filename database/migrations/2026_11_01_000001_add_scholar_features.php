@@ -28,17 +28,10 @@ return new class extends Migration
             $t->timestamps();
             $t->primary(['user_id', 'paper_id']);
         });
-        Schema::create('search_alerts', function (Blueprint $t) {
-            $t->id();
-            $t->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $t->text('params');
-            $t->timestamps();
-        });
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('search_alerts');
         Schema::dropIfExists('library_items');
         Schema::dropIfExists('paper_citations');
         Schema::table('papers', fn (Blueprint $t) => $t->dropColumn(['full_text', 'title_key']));
