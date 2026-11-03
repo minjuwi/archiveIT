@@ -1,0 +1,17 @@
+# This folder sits inside XAMPP's htdocs. When Apache serves it directly, only public/ may be reached:
+# without this, http://<this PC>/acvhiveit%20repo/archiveIT/.env would hand out the database password and keys.
+# (In Docker the document root is public/, and these rules leave public/ untouched.)
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(?!public(/|$)) - [R=404,L]
+</IfModule>
+
+<IfModule !mod_rewrite.c>
+    Require all denied
+</IfModule>
+
+<FilesMatch "^\.env">
+    Require all denied
+</FilesMatch>

@@ -21,25 +21,20 @@ class DatabaseSeeder extends Seeder
             Program::firstOrCreate(['slug' => Str::slug($name)], ['name' => $name]);
         }
 
-        // 2. Loop through the programs that are currently IN the database
-        // This gets all programs, including the ones you just created above.
-        foreach (Program::all() as $program) {
-            
-            // Example: Create a dummy student/user for each program
-            // Adjust the fields to match your actual User model/table structure
-            User::firstOrCreate(
-                ['email' => Str::slug($program->name) . '@example.com'], // Unique email per program
-                [
-                    'name' => $program->name . ' Student',
-                    'role' => 'student', 
-                    // 'program_id' => $program->id, // <-- Uncomment if your user table links directly to programs
-                    'password' => 'password', 
-                ]
-            );
+        // 2. Faculty accounts that review thesis and capstone submissions (passwords come from .env)
+        foreach (config('archiveit.teachers') as $t) {
+            if (! $t['password']) {
+                $this->command?->warn("Set the password for {$t['email']} in .env to create that account.");
+                continue;
+            }
+            $u = User::firstOrNew(['email' => $t['email']]);
+            if (! $u->exists) {
+                $u->forceFill(['name' => $t['name'], 'department' => $t['department'], 'role' => 'faculty', 'password' => $t['password']])->save();
+            }
         }
 
-        // 3. Admin creation (your existing code)
-        $password = config('archiveit.admin_password') ?? (app()->isProduction() ? null : 'password');
+        // 3. Admin account. There is deliberately no default password: it must come from ADMIN_PASSWORD.
+        $password = config('archiveit.admin_password');
         if (! $password) {
             $this->command?->warn('Set ADMIN_PASSWORD in .env to create the admin account.');
             return;

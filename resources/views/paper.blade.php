@@ -2,7 +2,15 @@
 @section('title', $paper->title)
 @section('content')
 <article class="wrap section detail">
-  @unless ($paper->published)<p class="notice">This paper is a draft. Only admins can see it.</p>@endunless
+  @unless ($paper->published)
+    <p class="notice">Not public yet ({{ strtolower($paper->status_label) }}). Only admins, the adviser and the student who submitted it can see this page.
+      @if (config('archiveit.submissions'))
+        @if ($paper->submitted_by && auth()->user()?->canReview()) <a href="{{ route('reviews.show', $paper) }}">Open review</a>@endif
+        @if ($paper->editableBy(auth()->user())) <a href="{{ route('submissions.edit', $paper) }}">Edit submission</a>@endif
+      @endif
+      @if (auth()->user()?->isAdmin()) <a href="{{ route('admin.papers.edit', $paper) }}">Edit paper</a>@endif
+    </p>
+  @endunless
   <p class="paper-meta">
     <span class="tag tag-type">{{ $paper->type_label }}</span>
     <span>{{ $paper->year }}</span>
@@ -14,6 +22,7 @@
     @if ($paper->adviser)<div><dt>Adviser</dt><dd>{{ $paper->adviser }}</dd></div>@endif
     <div><dt>Year</dt><dd>{{ $paper->year }}</dd></div>
     <div><dt>Campus</dt><dd>{{ config('archiveit.campus') }}</dd></div>
+    @if ($paper->published)<div><dt>Views</dt><dd>{{ number_format($paper->views) }}</dd></div><div><dt>Downloads</dt><dd>{{ number_format($paper->downloads) }}</dd></div>@endif
   </dl>
   @if ($paper->pdf_path)<p>@include('partials.pdf-button', ['paper' => $paper, 'class' => 'btn'])</p>@endif
   <div class="actions">
@@ -28,11 +37,17 @@
     @if ($versions > 1)<a class="chip-btn" href="{{ route('papers.versions', $paper) }}">All {{ $versions }} versions</a>@endif
   </div>
   <dialog id="cite" class="cite-box">
-    <h2>Cite (APA)</h2>
-    <p class="ref">{!! $paper->apa(true) !!}</p>
+    <h2>Cite</h2>
+    <table class="cite-table">
+      @foreach (['APA' => [$paper->apa(true), $paper->apa()], 'MLA' => [$paper->mla(true), $paper->mla()], 'IEEE' => [$paper->ieee(true), $paper->ieee()]] as $style => [$html, $plain])
+        <tr><th scope="row">{{ $style }}</th><td class="ref">{!! $html !!}</td><td><button type="button" class="chip-btn" data-copy="{{ $plain }}">Copy</button></td></tr>
+      @endforeach
+      <tr><th scope="row">BibTeX</th><td><pre class="bib">{{ $paper->bibtex() }}</pre></td><td><button type="button" class="chip-btn" data-copy="{{ $paper->bibtex() }}">Copy</button></td></tr>
+    </table>
     <div class="actions">
-      <button type="button" class="btn" data-copy="{{ $paper->apa() }}">Copy</button>
-      <form method="dialog"><button class="btn btn-ghost">Close</button></form>
+      <a class="btn btn-ghost btn-small" href="{{ route('cite.paper', [$paper, 'bib']) }}">Download BibTeX</a>
+      <a class="btn btn-ghost btn-small" href="{{ route('cite.paper', [$paper, 'ris']) }}">Download RIS (EndNote, Zotero, Mendeley)</a>
+      <form method="dialog"><button class="btn">Close</button></form>
     </div>
   </dialog>
   <h2>Abstract</h2>

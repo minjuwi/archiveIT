@@ -1,14 +1,25 @@
 <?php
 
+use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CitationController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ImageSearchController;
+use App\Http\Controllers\ImportController;
 use App\Http\Controllers\LibraryController;
+use App\Http\Controllers\ReviewController;
+use App\Http\Controllers\SavedSearchController;
 use App\Http\Controllers\SiteController;
+use App\Http\Controllers\SubmissionController;
+use App\Http\Controllers\TaxonomyController;
+use App\Http\Controllers\UserController;
 use App\Http\Middleware\EnsureAdmin;
 use Illuminate\Support\Facades\Route;
 
-Route::post('/search/image', ImageSearchController::class)->middleware('throttle:10,1')->name('search.image');
+// Signed-in users only: every image is sent to the OCR service, so guests could use up its free monthly allowance.
+Route::post('/search/image', ImageSearchController::class)->middleware(['auth', 'throttle:10,1'])->name('search.image');
 
 Route::controller(SiteController::class)->group(function () {
     Route::get('/', 'home')->name('home');
@@ -28,33 +39,91 @@ Route::controller(SiteController::class)->group(function () {
     Route::get('/papers/{paper}/versions', 'versions')->whereNumber('paper')->name('papers.versions');
 });
 
+// Citation files for reference managers (Zotero, Mendeley, EndNote)
+Route::controller(CitationController::class)->group(function () {
+    Route::get('/papers/{paper}/cite.{format}', 'paper')->whereNumber('paper')->whereIn('format', ['bib', 'ris'])->name('cite.paper');
+    Route::get('/search/export.{format}', 'search')->whereIn('format', ['bib', 'ris'])->middleware('throttle:20,1')->name('cite.search');
+    Route::get('/library/export.{format}', 'library')->whereIn('format', ['bib', 'ris'])->middleware('auth')->name('cite.library');
+});
+
 Route::middleware('auth')->group(function () {
-    Route::get('/library', [LibraryController::class, 'index'])->name('library.index');
-    Route::post('/library/{paper}', [LibraryController::class, 'toggle'])->whereNumber('paper')->name('library.toggle');
+    Route::get('/dashboard', DashboardController::class)->name('dashboard');
+    Route::get('/account/password', [AccountController::class, 'passwordForm'])->name('account.password');
+    Route::put('/account/password', [AccountController::class, 'updatePassword'])->middleware('throttle:6,1')->name('account.password.update');
+
+    Route::controller(LibraryController::class)->group(function () {
+        Route::get('/library', 'index')->name('library.index');
+        Route::post('/library/folders', 'addFolder')->name('library.folders.store');
+        Route::delete('/library/folders/{folder}', 'deleteFolder')->name('library.folders.destroy');
+        Route::post('/library/{paper}', 'toggle')->whereNumber('paper')->name('library.toggle');
+        Route::patch('/library/{paper}', 'update')->whereNumber('paper')->name('library.update');
+    });
+    Route::controller(SavedSearchController::class)->group(function () {
+        Route::post('/saved-searches', 'store')->name('saved-searches.store');
+        Route::patch('/saved-searches/{search}', 'toggle')->name('saved-searches.toggle');
+        Route::delete('/saved-searches/{search}', 'destroy')->name('saved-searches.destroy');
+    });
+
+    // Both groups below are switched off by ARCHIVEIT_SUBMISSIONS=false (they answer 404).
+    Route::middleware(['submissions', 'role:student'])->controller(SubmissionController::class)->group(function () {
+        Route::get('/submissions', 'index')->name('submissions.index');
+        Route::get('/submissions/new', 'form')->name('submissions.create');
+        Route::post('/submissions', 'save')->middleware('throttle:10,1')->name('submissions.store');
+        Route::get('/submissions/{paper}/edit', 'form')->whereNumber('paper')->name('submissions.edit');
+        Route::put('/submissions/{paper}', 'save')->whereNumber('paper')->middleware('throttle:10,1')->name('submissions.update');
+    });
+    Route::middleware(['submissions', 'role:faculty,admin'])->controller(ReviewController::class)->group(function () {
+        Route::get('/reviews', 'index')->name('reviews.index');
+        Route::get('/reviews/{paper}', 'show')->whereNumber('paper')->name('reviews.show');
+        Route::post('/reviews/{paper}/decide', 'decide')->whereNumber('paper')->name('reviews.decide');
+        Route::post('/reviews/{paper}/publish', 'publish')->whereNumber('paper')->name('reviews.publish');
+    });
 });
 
 Route::redirect('/faculty/login', '/login'); // faculty sign in on the main sign-in page
 
 Route::controller(AuthController::class)->group(function () {
-    Route::get('/login', 'form')->defaults('role', 'student')->name('login');
-    Route::get('/admin/login', 'form')->defaults('role', 'admin')->name('admin.login');
-    Route::post('/login', 'attempt')->defaults('role', 'student')->middleware('throttle:6,1');
-    Route::post('/admin/login', 'attempt')->defaults('role', 'admin')->middleware('throttle:6,1');
-    Route::get('/register', 'registerForm')->name('register');
-    Route::post('/register', 'register')->middleware('throttle:10,1');
+    // Guests only: someone already signed in is sent to their start page (see redirectUsersTo in bootstrap/app.php).
+    Route::middleware('guest')->group(function () {
+        Route::get('/login', 'form')->defaults('role', 'student')->name('login');
+        Route::get('/admin/login', 'form')->defaults('role', 'admin')->name('admin.login');
+        Route::post('/login', 'attempt')->defaults('role', 'student')->middleware('throttle:6,1');
+        Route::post('/admin/login', 'attempt')->defaults('role', 'admin')->middleware('throttle:6,1');
+        Route::get('/register', 'registerForm')->name('register');
+        Route::post('/register', 'register')->middleware('throttle:10,1');
+    });
     Route::post('/logout', 'logout')->name('logout');
 });
 
-Route::prefix('admin')->name('admin.')->middleware(EnsureAdmin::class)->controller(AdminController::class)->group(function () {
-    Route::redirect('/', '/admin/papers');
-    Route::get('papers', 'papers')->name('papers.index');
-    Route::get('papers/new', 'form')->name('papers.create');
-    Route::get('papers/{paper}/edit', 'form')->name('papers.edit');
-    Route::post('papers', 'save')->name('papers.store');
-    Route::post('papers/abstract', 'abstractFromPdf')->name('papers.abstract');
-    Route::put('papers/{paper}', 'save')->name('papers.update');
-    Route::delete('papers/{paper}', 'destroy')->name('papers.destroy');
-    Route::get('programs', 'programs')->name('programs.index');
-    Route::post('programs', 'addProgram')->name('programs.store');
-    Route::delete('programs/{program}', 'deleteProgram')->name('programs.destroy');
+Route::prefix('admin')->name('admin.')->middleware(EnsureAdmin::class)->group(function () {
+    Route::redirect('/', '/admin/dashboard');
+    Route::get('dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
+    Route::get('audit', [AdminDashboardController::class, 'audit'])->name('audit');
+
+    Route::controller(AdminController::class)->group(function () {
+        Route::get('papers', 'papers')->name('papers.index');
+        Route::get('papers/new', 'form')->name('papers.create');
+        Route::get('papers/{paper}/edit', 'form')->name('papers.edit');
+        Route::post('papers', 'save')->name('papers.store');
+        Route::post('papers/abstract', 'abstractFromPdf')->name('papers.abstract');
+        Route::put('papers/{paper}', 'save')->name('papers.update');
+        Route::delete('papers/{paper}', 'destroy')->name('papers.destroy');
+        Route::get('programs', 'programs')->name('programs.index');
+        Route::post('programs', 'addProgram')->name('programs.store');
+        Route::delete('programs/{program}', 'deleteProgram')->name('programs.destroy');
+    });
+
+    Route::get('import', [ImportController::class, 'form'])->name('import');
+    Route::post('import', [ImportController::class, 'run'])->name('import.run');
+    Route::get('import/template.csv', [ImportController::class, 'template'])->name('import.template');
+
+    Route::controller(TaxonomyController::class)->whereIn('kind', ['keywords', 'authors'])->group(function () {
+        Route::get('{kind}', 'index')->name('taxonomy.index');
+        Route::put('{kind}/{id}', 'rename')->whereNumber('id')->name('taxonomy.rename');
+        Route::post('{kind}/{id}/merge', 'merge')->whereNumber('id')->name('taxonomy.merge');
+        Route::delete('{kind}/{id}', 'destroy')->whereNumber('id')->name('taxonomy.destroy');
+    });
+
+    Route::get('users', [UserController::class, 'index'])->name('users.index');
+    Route::put('users/{user}', [UserController::class, 'update'])->name('users.update');
 });

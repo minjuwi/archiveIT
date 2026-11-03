@@ -1,0 +1,1 @@
+<span @class(['tag', 'tag-ok' => in_array($paper->status, ['approved', 'published']), 'tag-warn' => in_array($paper->status, ['submitted', 'revision']), 'tag-bad' => $paper->status === 'declined'])>{{ $paper->status_label }}</span>

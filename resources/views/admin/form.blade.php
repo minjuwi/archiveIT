@@ -32,6 +32,29 @@
     <p class="small"><button type="button" class="btn btn-ghost btn-small" id="fill-abstract">Fill abstract from PDF</button> <span id="abstract-status" class="muted small"></span></p>
     @if ($paper?->pdf_path)<p class="muted small">A PDF is on file. Choose a new one to replace it.</p>@endif
     @error('pdf')<p class="error">{{ $message }}</p>@enderror</div>
+  @if ($paper && $paper->similarity !== null)
+    <div class="field">
+      <label>Overlap check <span class="muted">Share of this PDF's 5-word phrases also found in another paper. A reason to look closer, not proof of copying.</span></label>
+      @if (empty($paper->similarity))
+        <p class="small">No other paper shares more than 5% of its phrases.</p>
+      @else
+        <ul class="overlap">
+          @foreach ($paper->similarity as $hit)
+            <li><span @class(['overlap-score', 'high' => $hit['score'] >= 0.25])>{{ round($hit['score'] * 100) }}%</span> <a href="{{ route('papers.show', $hit['id']) }}" target="_blank" rel="noopener">{{ $hit['title'] }}</a></li>
+          @endforeach
+        </ul>
+      @endif
+    </div>
+  @endif
+  <div class="field-row">
+    <div class="field"><label for="access">Who can open the PDF</label>
+      <select id="access" name="access">
+        <option value="">Site default ({{ config('archiveit.pdf_requires_login') ? 'signed-in users' : 'anyone' }})</option>
+        @foreach (\App\Models\Paper::ACCESS as $v => $l)<option value="{{ $v }}" @selected(old('access', $paper->access ?? '') === $v)>{{ $l }}</option>@endforeach
+      </select></div>
+    <div class="field"><label for="embargo_until">Embargo until <span class="muted">Optional. The abstract stays public; the PDF opens on this date.</span></label>
+      <input id="embargo_until" type="date" name="embargo_until" value="{{ old('embargo_until', $paper?->embargo_until?->toDateString()) }}">@error('embargo_until')<p class="error">{{ $message }}</p>@enderror</div>
+  </div>
   <label class="check"><input type="checkbox" name="published" value="1" @checked(old('published', $paper->published ?? false))> Publish this paper so it appears on the public site</label>
   <div class="form-actions"><button class="btn" type="submit">Save paper</button><a class="btn btn-ghost" href="{{ route('admin.papers.index') }}">Cancel</a></div>
 </form>

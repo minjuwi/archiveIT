@@ -5,19 +5,19 @@
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#800000">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%23800000'/%3E%3Cpath d='M15 48 29 15h7l14 33h-9l-3-8H26l-3 8zm14-16h7l-3-9z' fill='%23D4AF37'/%3E%3C/svg%3E">
+  @include('partials.favicons')
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{{ asset('css/archiveit.css') }}">
-  <link rel="stylesheet" href="{{ asset('css/scholar.css') }}">
+  <link rel="stylesheet" href="{{ asset('css/archiveit.css') }}?v={{ filemtime(public_path('css/archiveit.css')) }}">
+  <link rel="stylesheet" href="{{ asset('css/scholar.css') }}?v={{ filemtime(public_path('css/scholar.css')) }}">
   <title>@yield('title') – ArchiveIT</title>
 </head>
 <body>
 <div class="public-site">
   <header class="topbar">
     <div class="wrap topbar-inner">
-      <a class="brand" href="{{ route('home') }}" aria-label="ArchiveIT home">ArchiveIT</a>
+      <a class="brand" href="{{ route('home') }}" aria-label="ArchiveIT home">@include('partials.campus-logo')ArchiveIT</a>
       <button type="button" class="nav-toggle" aria-label="Menu" aria-expanded="false" aria-controls="main-nav">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 6h18v2H3V6Zm0 5h18v2H3v-2Zm0 5h18v2H3v-2Z"/></svg>
       </button>
@@ -25,6 +25,10 @@
         <a href="{{ route('browse.authors') }}">Authors</a>
         @auth
           <a href="{{ route('library.index') }}">My library</a>
+          @if (config('archiveit.submissions'))
+            @if (auth()->user()->role === 'student')<a href="{{ route('submissions.index') }}">My submissions</a>@endif
+            @if (auth()->user()->canReview())<a href="{{ route('reviews.index') }}">Reviews</a>@endif
+          @endif
         @endauth
         @php($programs = \App\Models\Program::orderBy('name')->get())
         @php($onAuthPage = request()->routeIs('login', 'admin.login', 'register'))
@@ -59,6 +63,7 @@
         @endif
         @auth
           @if (auth()->user()->isAdmin())<a href="{{ route('admin.papers.index') }}">Admin</a>@endif
+          <a href="{{ route('account.password') }}">Change password</a>
           <form method="POST" action="{{ route('logout') }}">@csrf<button type="submit" class="menu-btn">Sign out</button></form>
         @else
           @unless (request()->routeIs('login', 'admin.login', 'register'))
@@ -177,6 +182,12 @@ document.addEventListener('click', function (e) {
   });
 })();
 </script>
+@auth
+<script>
+// Back after signing out must not bring a private page back from the browser's memory: reload it, and the site sends you to sign in.
+window.addEventListener('pageshow', function (e) { if (e.persisted) location.reload(); });
+</script>
+@endauth
 @stack('scripts')
 </body>
 </html>

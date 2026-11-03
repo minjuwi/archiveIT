@@ -5,10 +5,14 @@
 <form class="signin" method="POST" action="{{ route('register') }}" novalidate>
   @csrf
   <h3>Register as Student</h3>
-  @foreach ([['name', 'Full name', 'text'], ['email', 'Email', 'email'], ['id_number', 'Student ID', 'text'], ['department', 'Program / Department', 'text'], ['password', 'Password', 'password'], ['password_confirmation', 'Confirm password', 'password']] as [$f, $label, $type])
+  @foreach ([['name', 'Full name', 'text'], ['email', 'Email', 'email'], ['id_number', 'Student ID', 'text'], ['department', 'Program / Department', 'text'], ['password', 'Password (8+ characters, letters and numbers)', 'password'], ['password_confirmation', 'Confirm password', 'password']] as [$f, $label, $type])
     <div>
       <label for="{{ $f }}">{{ $label }}</label>
-      <input id="{{ $f }}" type="{{ $type }}" name="{{ $f }}" value="{{ $type === 'password' ? '' : old($f) }}" autocomplete="{{ $type === 'password' ? 'new-password' : 'off' }}" required>
+      @if ($type === 'password')
+        @include('partials.password-input', ['id' => $f, 'name' => $f, 'autocomplete' => 'new-password'])
+      @else
+        <input id="{{ $f }}" type="{{ $type }}" name="{{ $f }}" value="{{ old($f) }}" autocomplete="off" required>
+      @endif
       @error($f)<p class="err" role="alert">{{ $message }}</p>@enderror
     </div>
   @endforeach

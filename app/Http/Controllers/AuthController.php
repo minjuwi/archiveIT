@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password;
 
 class AuthController extends Controller
 {
@@ -17,7 +19,7 @@ class AuthController extends Controller
     public function form(string $role)
     {
         // "Sign in to view PDF" sends people here with ?next=<page>; return them there after login.
-        if (($next = request('next')) && is_string($next) && str_starts_with($next, url('/'))) {
+        if (($next = request('next')) && is_string($next) && self::isOwnUrl($next)) {
             session(['url.intended' => $next]);
         }
         [$title, $heading, $label] = self::PAGES[$role];
@@ -36,7 +38,8 @@ class AuthController extends Controller
         $ok = Auth::attempt([
             $isEmail ? 'email' : 'id_number' => $isEmail ? Str::lower($login) : $login,
             'password' => $data['password'],
-            'role' => $role === 'student' ? ['student', 'faculty'] : $role, // students and faculty share this page
+            // The main page takes every account (admins included); /admin/login takes admins only.
+            'role' => $role === 'admin' ? 'admin' : ['student', 'faculty', 'admin'],
         ], $request->boolean('remember'));
 
         if (! $ok) {
@@ -44,10 +47,28 @@ class AuthController extends Controller
                 ->withErrors(['login' => 'These credentials do not match our records.']);
         }
         $request->session()->regenerate();
+        if (self::isWeak($data['password'])) {
+            $request->session()->put('must_change_password', true); // RequirePasswordChange keeps them on that page
+            return redirect()->route('account.password');
+        }
 
-        return $role === 'admin'
-            ? redirect()->intended(route('admin.papers.index'))
+        return $request->user()->isAdmin()
+            ? redirect()->intended(route('admin.dashboard'))
             : redirect()->intended(route('home'));
+    }
+
+    /** Only addresses on this site: "https://site" or "https://site/...", never "https://site.evil.com" or "https://site@evil.com". */
+    public static function isOwnUrl(string $url): bool
+    {
+        $root = url('/');
+
+        return $url === $root || str_starts_with($url, $root . '/');
+    }
+
+    /** Passwords that fail today's rule (8+ characters, letters and numbers), such as the old default "password". */
+    public static function isWeak(string $password): bool
+    {
+        return Validator::make(['password' => $password], ['password' => Password::defaults()])->fails();
     }
 
     public function registerForm()
@@ -63,7 +84,7 @@ class AuthController extends Controller
             'email' => 'required|email|max:255|unique:users,email',
             'id_number' => 'required|string|max:50|unique:users,id_number',
             'department' => 'required|string|max:255',
-            'password' => 'required|string|min:8|confirmed',
+            'password' => ['required', 'string', 'confirmed', Password::defaults()],
         ]);
         $user = new User($data);
         $user->role = 'student';

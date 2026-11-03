@@ -47,6 +47,20 @@ return [
             'report' => false,
         ],
 
+        // Thesis and capstone PDFs in a private Supabase Storage bucket, through its S3 API.
+        // Keys: Supabase dashboard > Storage > S3 Configuration > New access key.
+        'supabase' => [
+            'driver' => 's3',
+            'key' => env('SUPABASE_STORAGE_KEY'),
+            'secret' => env('SUPABASE_STORAGE_SECRET'),
+            'region' => env('SUPABASE_STORAGE_REGION', 'eu-west-1'),
+            'bucket' => env('SUPABASE_STORAGE_BUCKET', 'papers'),
+            'endpoint' => env('SUPABASE_STORAGE_ENDPOINT'), // https://<project-ref>.supabase.co/storage/v1/s3
+            'use_path_style_endpoint' => true,
+            'throw' => true, // a failed upload must stop the save, not leave a paper pointing at no file
+            'report' => false,
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),

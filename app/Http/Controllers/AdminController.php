@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
 use App\Models\Paper;
 use App\Models\Program;
+use App\Services\PaperUpload;
 use App\Services\PdfText;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -45,22 +47,23 @@ class AdminController extends Controller
             'pdf' => 'nullable|file|mimes:pdf|max:20480',
             'cites' => 'nullable|array',
             'cites.*' => 'integer|exists:papers,id',
+            'access' => 'nullable|in:public,members,private',
+            'embargo_until' => 'nullable|date',
         ]);
-        $disk = config('archiveit.pdf_disk');
-        $attrs = collect($data)->only(['type', 'title', 'adviser', 'year', 'program_id', 'abstract'])->all();
+        $attrs = collect($data)->only(['type', 'title', 'adviser', 'year', 'program_id', 'abstract', 'access', 'embargo_until'])->all();
         $attrs['published'] = $request->boolean('published');
         $attrs['title_key'] = Paper::titleKey($attrs['title']);
-
-        if ($request->hasFile('pdf')) {
-            if ($paper?->pdf_path) {
-                Storage::disk($disk)->delete($paper->pdf_path);
-            }
-            $attrs['full_text'] = PdfText::fromPath($request->file('pdf')->getRealPath());
-            if (blank($attrs['abstract'] ?? null) && $attrs['full_text']) {
-                $attrs['abstract'] = PdfText::abstract($attrs['full_text']); // admin left it empty: use the PDF's abstract
-            }
-            $attrs['pdf_path'] = $request->file('pdf')->store('papers', $disk);
+        // The checkbox wins: ticking it publishes, unticking a published paper takes it down.
+        if ($attrs['published']) {
+            $attrs['status'] = 'published';
+            $attrs['published_at'] = $paper?->published_at ?? now();
+        } elseif (! $paper || $paper->status === 'published') {
+            $attrs['status'] = $paper?->submitted_by ? 'approved' : 'draft';
         }
+        if ($request->hasFile('pdf')) {
+            $attrs += PaperUpload::attrs($request->file('pdf'), $paper, $attrs); // empty abstract: taken from the PDF
+        }
+        $isNew = ! $paper;
 
         DB::transaction(function () use (&$paper, $attrs, $data, $request) {
             $paper = $paper ? tap($paper)->update($attrs) : Paper::create($attrs);
@@ -68,6 +71,15 @@ class AdminController extends Controller
             $paper->cites()->sync(array_values(array_diff($request->input('cites', []), [$paper->id])));
             $paper->autoCite();
         });
+        if ($request->hasFile('pdf')) {
+            PaperUpload::checkSimilarity($paper);
+        }
+        $action = match (true) {
+            $isNew => 'paper.created',
+            $paper->wasChanged('published') => $paper->published ? 'paper.published' : 'paper.unpublished',
+            default => 'paper.updated',
+        };
+        AuditLog::record($action, $paper, $paper->title);
 
         return redirect()->route('admin.papers.index')->with('status', 'Paper saved.');
     }
@@ -91,6 +103,7 @@ class AdminController extends Controller
         if ($paper->pdf_path) {
             Storage::disk(config('archiveit.pdf_disk'))->delete($paper->pdf_path);
         }
+        AuditLog::record('paper.deleted', $paper, $paper->title);
         $paper->delete();
 
         return redirect()->route('admin.papers.index')->with('status', 'Paper deleted.');
@@ -109,13 +122,14 @@ class AdminController extends Controller
             }
         }]], ['name.required' => 'Enter a program name.']);
         $name = trim($request->input('name'));
-        Program::create(['name' => $name, 'slug' => Str::slug($name)]);
+        AuditLog::record('program.created', Program::create(['name' => $name, 'slug' => Str::slug($name)]), $name);
 
         return back()->with('status', 'Program added.');
     }
 
     public function deleteProgram(Program $program)
     {
+        AuditLog::record('program.deleted', $program, $program->name);
         $program->delete(); // papers keep existing; program_id becomes null
 
         return back()->with('status', 'Program deleted.');

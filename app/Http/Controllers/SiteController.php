@@ -7,6 +7,8 @@ use App\Models\Keyword;
 use App\Models\Paper;
 use App\Models\Program;
 use App\Services\PaperSearch;
+use App\Services\PdfWatermark;
+use App\Services\Stats;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -19,6 +21,9 @@ class SiteController extends Controller
         $pub = fn ($q) => $q->published();
         return view('home', [
             'latest' => Paper::published()->with(['authors', 'program'])->withCount('citedBy')->latestFirst()->limit(4)->get(),
+            'trending' => Paper::published()->select('papers.*')
+                ->joinSub(Stats::recent(30), 's', 's.paper_id', '=', 'papers.id')
+                ->with(['authors', 'program'])->withCount('citedBy')->orderByDesc('s.hits')->limit(4)->get(),
             'popular' => Keyword::whereHas('papers', $pub)->withCount(['papers' => $pub])->orderByDesc('papers_count')->orderBy('name')->limit(5)->get(),
             'topAuthors' => Author::whereHas('papers', $pub)->withCount(['papers' => $pub])->orderByDesc('papers_count')->orderBy('name')->limit(6)->get(),
         ]);
@@ -87,13 +92,18 @@ class SiteController extends Controller
 
     private function visible(Paper $paper): Paper
     {
-        abort_unless($paper->published || auth()->user()?->isAdmin(), 404);
+        abort_unless($paper->canView(auth()->user()), 404);
         return $paper;
     }
 
     public function show(Paper $paper)
     {
         $this->visible($paper)->load(['authors', 'keywords', 'program'])->loadCount('citedBy');
+        // One view per paper per session, and only for public papers.
+        if ($paper->published && ! in_array($paper->id, session('viewed', []))) {
+            session()->push('viewed', $paper->id);
+            $paper->recordHit('views');
+        }
 
         return view('paper', [
             'paper' => $paper,
@@ -124,13 +134,26 @@ class SiteController extends Controller
     {
         $this->visible($paper);
         abort_unless($paper->pdf_path, 404);
-        if (config('archiveit.pdf_requires_login') && ! auth()->check()) {
-            return redirect()->guest(route('login'));
+        $user = auth()->user();
+        switch ($paper->pdfLock($user)) {
+            case 'login': return redirect()->guest(route('login'));
+            case 'embargo': abort(403, 'This PDF is under embargo until ' . $paper->embargo_until->format('F j, Y') . '.');
+            case 'private': abort(403, 'This PDF is not available to the public.');
         }
         $disk = Storage::disk(config('archiveit.pdf_disk'));
         $name = Str::slug($paper->title) . '.pdf';
+        $download = request()->boolean('download');
+        if ($paper->published && ! $paper->isInsider($user)) {
+            $paper->recordHit('downloads');
+        }
+        if ($user && config('archiveit.watermark') && ($stamped = PdfWatermark::apply($disk->get($paper->pdf_path), $user))) {
+            return response($stamped, 200, [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => ($download ? 'attachment' : 'inline') . "; filename=\"{$name}\"",
+            ]);
+        }
 
-        return request()->boolean('download')
+        return $download
             ? $disk->download($paper->pdf_path, $name)
             : $disk->response($paper->pdf_path, $name, ['Content-Type' => 'application/pdf']);
     }

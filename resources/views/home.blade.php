@@ -20,6 +20,15 @@
   @forelse ($latest as $paper) @include('partials.paper-card') @empty @include('partials.empty') @endforelse
 </section>
 
+@if ($trending->isNotEmpty())
+<section class="wrap section">
+  <div class="section-head">
+    <div><h2>Trending this month</h2><p class="muted">The papers opened most often in the last 30 days.</p></div>
+  </div>
+  @foreach ($trending as $paper) @include('partials.paper-card') @endforeach
+</section>
+@endif
+
 <section class="wrap section">
   <div class="section-head">
     <div><h2>Authors with the most papers</h2><p class="muted">Students and researchers with the most published work in the repository.</p></div>

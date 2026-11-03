@@ -49,6 +49,15 @@ RUN sed -ri 's!/var/www/html!/var/www/html/public!g' /etc/apache2/sites-availabl
     && composer install --no-dev --optimize-autoloader --no-interaction \
     && chown -R www-data:www-data storage bootstrap/cache
 
+# Safe production defaults; the hosting service's environment variables override them.
+# TRUSTED_PROXIES=* is right here because the container is only reached through the host's proxy.
+ENV APP_ENV=production \
+    APP_DEBUG=false \
+    TRUSTED_PROXIES=*
+
+# Do not advertise the Apache version in headers and error pages.
+RUN printf 'ServerTokens Prod\nServerSignature Off\n' > /etc/apache2/conf-enabled/zz-archiveit-hardening.conf
+
 ENV PORT=10000
 
 EXPOSE 10000
