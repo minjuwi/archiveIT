@@ -22,6 +22,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(\App\Http\Middleware\SecurityHeaders::class);        // every response, including 404s
         $middleware->web(append: [\App\Http\Middleware\RequirePasswordChange::class]);
 
+        // The scheduled-job URL is called by GitHub Actions, not a browser form, so it has no CSRF token; CRON_SECRET guards it.
+        $middleware->validateCsrfTokens(except: ['cron/*']);
         // A new password signs out every other browser that was signed in with the old one.
         $middleware->authenticateSessions();
         // Signed-in users who open the sign-in or register page go to their start page instead.

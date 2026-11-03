@@ -31,6 +31,22 @@ The seeder creates the admin account `ADMIN_EMAIL` (default admin@archiveit.test
 - **Bulk import:** Admin > Bulk import takes a CSV plus the PDFs. PHP's `max_file_uploads` (default 20) and `post_max_size` limit how many PDFs fit in one upload, so raise them in `php.ini` for big batches.
 - Tests: `php artisan test` (runs on in-memory SQLite).
 
+## Deploying on Render (free)
+
+`render.yaml` describes the whole service (Docker, free plan, Frankfurt next to the Supabase database). `docker/start.sh` runs new migrations and caches the config on every start.
+
+1. Push this repository to GitHub.
+2. On [render.com](https://render.com), sign in with GitHub, then **New > Blueprint** and pick this repository.
+3. Render asks for 9 values. Copy each from your local `.env`: `APP_KEY`, `DB_HOST`, `DB_USERNAME`, `DB_PASSWORD`, `SUPABASE_STORAGE_KEY`, `SUPABASE_STORAGE_SECRET`, `SUPABASE_STORAGE_ENDPOINT`, `OCRSPACE_API_KEY`, `ADMIN_PASSWORD`. Then **Apply**. The first build takes several minutes.
+4. Open the address Render shows (for example `https://archiveit.onrender.com`) and sign in.
+5. Daily alert emails: in GitHub, **Settings > Secrets and variables > Actions**, add `ARCHIVEIT_URL` (the Render address, no slash at the end) and `ARCHIVEIT_CRON_SECRET` (the `CRON_SECRET` value from Render's **Environment** tab). Test it from **Actions > Daily search alerts > Run workflow**.
+
+Good to know:
+- The free site sleeps after 15 minutes without visitors; the next visit takes about a minute. Open it early before a demo.
+- A free Supabase project pauses after about a week without activity. Resume it from the Supabase dashboard.
+- Emails are only written to the log until you set `MAIL_MAILER=smtp` with `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` and `MAIL_FROM_ADDRESS` in Render.
+- Every push to GitHub redeploys the site automatically.
+
 ## Security settings for the live site
 
 Set these in your hosting service's environment variables (the Docker image already defaults the first three):

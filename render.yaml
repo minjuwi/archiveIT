@@ -1,0 +1,81 @@
+# Render Blueprint for ArchiveIT. In Render: New > Blueprint > pick this GitHub repository.
+# Render then asks for every value marked "sync: false" — copy them from your local .env.
+services:
+  - type: web
+    name: archiveit
+    runtime: docker
+    plan: free
+    region: frankfurt # closest Render region to the Supabase database (eu-west-1, Ireland)
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /up
+    autoDeployTrigger: commit # every push to the branch redeploys the site
+    envVars:
+      # App (APP_URL may stay unset: the app uses Render's own https:// address)
+      - key: APP_NAME
+        value: ArchiveIT
+      - key: APP_KEY
+        sync: false # copy APP_KEY from your .env (it starts with base64:)
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: TRUSTED_PROXIES
+        value: "*"
+      - key: LOG_CHANNEL
+        value: stderr # shows errors in Render's Logs tab
+      - key: LOG_LEVEL
+        value: warning
+      # The free server's disk resets when it sleeps, so sessions and cache live in the database
+      - key: SESSION_DRIVER
+        value: database
+      - key: CACHE_STORE
+        value: database
+      - key: QUEUE_CONNECTION
+        value: sync
+      # Supabase database
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DB_HOST
+        sync: false # copy DB_HOST from your .env
+      - key: DB_PORT
+        value: "5432"
+      - key: DB_DATABASE
+        value: postgres
+      - key: DB_USERNAME
+        sync: false # copy DB_USERNAME from your .env
+      - key: DB_PASSWORD
+        sync: false # copy DB_PASSWORD from your .env
+      - key: DB_SSLMODE
+        value: require
+      # Supabase Storage (thesis and capstone PDFs)
+      - key: SUPABASE_STORAGE_KEY
+        sync: false
+      - key: SUPABASE_STORAGE_SECRET
+        sync: false
+      - key: SUPABASE_STORAGE_ENDPOINT
+        sync: false
+      - key: SUPABASE_STORAGE_REGION
+        value: eu-west-1
+      - key: SUPABASE_STORAGE_BUCKET
+        value: papers
+      # Image search
+      - key: OCR_DRIVER
+        value: ocrspace
+      - key: OCRSPACE_API_KEY
+        sync: false
+      # Site settings
+      - key: ADMIN_EMAIL
+        value: admin@archiveit.test
+      - key: ADMIN_PASSWORD
+        sync: false # copy ADMIN_PASSWORD from your .env
+      - key: ARCHIVEIT_PDF_REQUIRES_LOGIN
+        value: "true"
+      - key: ARCHIVEIT_SUBMISSIONS
+        value: "false"
+      # Daily alert emails (.github/workflows/search-alerts.yml): copy this generated value into
+      # the GitHub repository secret ARCHIVEIT_CRON_SECRET
+      - key: CRON_SECRET
+        generateValue: true
+      # Emails are only written to the log until you set up real sending (MAIL_MAILER=smtp + MAIL_HOST etc.)
+      - key: MAIL_MAILER
+        value: log

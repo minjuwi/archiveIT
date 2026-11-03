@@ -5,6 +5,7 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CitationController;
+use App\Http\Controllers\CronController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ImageSearchController;
 use App\Http\Controllers\ImportController;
@@ -17,6 +18,9 @@ use App\Http\Controllers\TaxonomyController;
 use App\Http\Controllers\UserController;
 use App\Http\Middleware\EnsureAdmin;
 use Illuminate\Support\Facades\Route;
+
+// Daily job for hosts that sleep (Render free plan): called by .github/workflows/search-alerts.yml with CRON_SECRET.
+Route::post('/cron/search-alerts', [CronController::class, 'searchAlerts'])->middleware('throttle:5,1')->name('cron.search-alerts');
 
 // Signed-in users only: every image is sent to the OCR service, so guests could use up its free monthly allowance.
 Route::post('/search/image', ImageSearchController::class)->middleware(['auth', 'throttle:10,1'])->name('search.image');
