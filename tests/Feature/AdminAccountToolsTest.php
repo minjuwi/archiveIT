@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\AuditLog;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -82,19 +83,32 @@ class AdminAccountToolsTest extends TestCase
         Storage::disk('local')->put('papers/a.pdf', '%PDF-1.4 test');
         $p = $this->paper(['pdf_path' => 'papers/a.pdf']);
         $admin = $this->user('admin');
-        config(['archiveit.submissions' => false, 'archiveit.pdf_requires_login' => true]);
+        config(['archiveit.pdf_requires_login' => true]);
 
         $this->get("/papers/{$p->id}/pdf")->assertRedirect('/login');
-        $this->actingAs($admin)->put('/admin/settings', ['submissions' => '1'])->assertRedirect(); // PDFs-need-account unticked
+        $this->actingAs($admin)->put('/admin/settings', [])->assertRedirect();       // PDFs-need-account unticked
         $this->assertTrue(AuditLog::where('action', 'settings.updated')->exists());
 
-        config(['archiveit.submissions' => false, 'archiveit.pdf_requires_login' => true]); // as if a new request read the .env defaults again
+        config(['archiveit.pdf_requires_login' => true]);                            // as if a new request read the .env defaults again
         $this->app['auth']->forgetGuards();
-        $this->get("/papers/{$p->id}/pdf")->assertOk();                                       // the saved choice wins
-        $this->actingAs($this->user('student'))->get('/submissions')->assertOk();
-        $this->actingAs($admin)->get('/admin/settings')->assertOk()->assertSee('Student submissions');
+        $this->get("/papers/{$p->id}/pdf")->assertOk();                             // the saved choice wins
+        $this->actingAs($admin)->get('/admin/settings')->assertOk()->assertSee('Full PDFs need an account');
         $this->flushSession();
         $this->actingAs($this->user('librarian'))->get('/admin/settings')->assertForbidden();
+    }
+
+    public function test_student_submissions_cannot_be_switched_on_from_settings(): void
+    {
+        config(['archiveit.submissions' => false]);
+        $admin = $this->user('admin');
+        $this->actingAs($admin)->get('/admin/settings')->assertOk()->assertDontSee('Student submissions');
+        $this->actingAs($admin)->put('/admin/settings', ['submissions' => '1'])->assertRedirect();
+        $this->assertFalse(DB::table('settings')->where('key', 'submissions')->exists());
+
+        DB::table('settings')->insert(['key' => 'submissions', 'value' => '1', 'created_at' => now(), 'updated_at' => now()]); // even one saved earlier is ignored
+        $this->flushSession();
+        $this->actingAs($this->user('student'))->get('/submissions')->assertNotFound();
+        $this->actingAs($this->user('student'))->get('/')->assertDontSee('My submissions');
     }
 
     public function test_backup_downloads_every_table_without_passwords(): void

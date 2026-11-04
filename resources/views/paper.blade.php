@@ -3,7 +3,7 @@
 @section('content')
 <article class="wrap section detail">
   @unless ($paper->published)
-    <p class="notice">Not public yet ({{ strtolower($paper->status_label) }}). Only admins, the adviser and the student who submitted it can see this page.
+    <p class="notice">Not public yet ({{ strtolower($paper->status_label) }}). Only library staff{{ $paper->submitted_by ? ' and the student who submitted it' : '' }} can see this page.
       @if (config('archiveit.submissions'))
         @if ($paper->submitted_by && auth()->user()?->isStaff()) <a href="{{ route('reviews.show', $paper) }}">Open review</a>@endif
         @if ($paper->editableBy(auth()->user())) <a href="{{ route('submissions.edit', $paper) }}">Edit submission</a>@endif

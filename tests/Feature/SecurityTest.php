@@ -81,7 +81,7 @@ class SecurityTest extends TestCase
 
     public function test_registration_rejects_weak_passwords(): void
     {
-        $form = ['name' => 'Ana', 'email' => 'ana@example.com', 'id_number' => '2024-1', 'department' => 'BSIT'];
+        $form = ['name' => 'Ana', 'email' => 'ana@example.com', 'department' => 'BSIT'];
         $this->post('/register', $form + ['password' => 'password', 'password_confirmation' => 'password'])->assertSessionHasErrors('password');
         $this->post('/register', $form + ['password' => '12345678', 'password_confirmation' => '12345678'])->assertSessionHasErrors('password');
         $this->post('/register', $form + ['password' => 'Strong123', 'password_confirmation' => 'Strong123'])->assertRedirect();

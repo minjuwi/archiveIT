@@ -26,7 +26,7 @@ class SessionTest extends TestCase
         $this->actingAs($student)->get('/login')->assertRedirect('http://localhost');
         $this->actingAs($student)->get('/register')->assertRedirect('http://localhost');
         $this->actingAs($student)->get('/admin/login')->assertRedirect('http://localhost');
-        $this->actingAs($student)->post('/register', ['name' => 'X', 'email' => 'x@example.com', 'id_number' => '9', 'department' => 'IT', 'password' => 'Strong123', 'password_confirmation' => 'Strong123'])
+        $this->actingAs($student)->post('/register', ['name' => 'X', 'email' => 'x@example.com', 'department' => 'IT', 'password' => 'Strong123', 'password_confirmation' => 'Strong123'])
             ->assertRedirect('http://localhost');
         $this->assertFalse(User::where('email', 'x@example.com')->exists()); // no second account from a signed-in browser
 

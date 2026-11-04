@@ -17,7 +17,7 @@
   </form>
 </div>
 <p class="muted small">Students register themselves.
-  <strong>Librarian</strong>: adds, edits and publishes papers, reviews student submissions, and manages programs, keywords and authors. <strong>Admin</strong>: everything, including deleting papers, user roles and the audit log.</p>
+  <strong>Librarian</strong>: adds, edits and publishes papers{{ config('archiveit.submissions') ? ', reviews student submissions' : '' }} and manages programs, keywords and authors. <strong>Admin</strong>: everything, including deleting papers, user roles and the audit log.</p>
 @if ($users->isNotEmpty())
   <div class="table-wrap"><table>
     <thead><tr><th>Name</th><th>ID number</th><th>Program</th><th>Role</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead>

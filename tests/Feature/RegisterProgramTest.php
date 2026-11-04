@@ -30,7 +30,7 @@ class RegisterProgramTest extends TestCase
     private function register(string $program)
     {
         return $this->post('/register', [
-            'name' => 'Ana Santos', 'email' => 'ana@example.com', 'id_number' => '2025-0001', 'department' => $program,
+            'name' => 'Ana Santos', 'email' => 'ana@example.com', 'department' => $program,
             'password' => 'Strong123', 'password_confirmation' => 'Strong123',
         ]);
     }
@@ -57,6 +57,27 @@ class RegisterProgramTest extends TestCase
         $this->register('Bachelor of Science in Witchcraft')->assertSessionHasErrors(['department' => 'Choose your program from the list.']);
         $this->register('')->assertSessionHasErrors(['department' => 'Choose your program.']);
         $this->assertFalse(User::where('email', 'ana@example.com')->exists());
+    }
+
+    public function test_no_student_id_number_is_asked_for(): void
+    {
+        $this->get('/register')->assertOk()->assertDontSee('Student ID')->assertDontSee('name="id_number"', false);
+        foreach (['/login', '/admin/login'] as $page) {
+            $this->get($page)->assertOk()->assertDontSee('Student ID')
+                ->assertSee('<label for="login">Email</label>', false)->assertSee('<input id="login" type="email"', false);
+        }
+        $this->register('Bachelor of Science in Information Technology')->assertRedirect();
+        $this->assertNull(User::where('email', 'ana@example.com')->value('id_number'));
+    }
+
+    public function test_signing_in_with_an_old_id_number_asks_for_the_email(): void
+    {
+        $this->user('student', ['email' => 'old@example.com', 'id_number' => '2023-0042', 'password' => 'Strong123']);
+        $this->post('/login', ['login' => '2023-0042', 'password' => 'Strong123'])
+            ->assertSessionHasErrors(['login' => 'Sign in with your email address.']);
+        $this->assertGuest();
+        $this->post('/login', ['login' => 'Old@Example.com', 'password' => 'Strong123'])->assertRedirect('http://localhost');
+        $this->assertAuthenticated();
     }
 
     public function test_a_program_added_by_an_admin_appears_in_the_dropdown(): void

@@ -5,7 +5,7 @@
 <form class="signin" method="POST" action="{{ route('register') }}" novalidate>
   @csrf
   <h3>Register as Student</h3>
-  @foreach ([['name', 'Full name', 'text'], ['email', 'Email', 'email'], ['id_number', 'Student ID', 'text'], ['department', 'Program', 'program'], ['password', 'Password (8+ characters, letters and numbers)', 'password'], ['password_confirmation', 'Confirm password', 'password']] as [$f, $label, $type])
+  @foreach ([['name', 'Full name', 'text'], ['email', 'Email', 'email'], ['department', 'Program', 'program'], ['password', 'Password (8+ characters, letters and numbers)', 'password'], ['password_confirmation', 'Confirm password', 'password']] as [$f, $label, $type])
     <div>
       <label for="{{ $f }}">{{ $label }}</label>
       @if ($type === 'password')

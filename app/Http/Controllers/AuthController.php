@@ -14,8 +14,8 @@ use Illuminate\Validation\Rules\Password;
 class AuthController extends Controller
 {
     private const PAGES = [
-        'student' => ['Sign in', 'Sign In', 'Email / Student ID'],
-        'admin' => ['Staff sign in', 'Admin & Librarian Sign In', 'Email'],
+        'student' => ['Sign in', 'Sign In'],
+        'admin' => ['Staff sign in', 'Admin & Librarian Sign In'],
     ];
 
     public function form(string $role)
@@ -24,21 +24,24 @@ class AuthController extends Controller
         if (($next = request('next')) && is_string($next) && self::isOwnUrl($next)) {
             session(['url.intended' => $next]);
         }
-        [$title, $heading, $label] = self::PAGES[$role];
-        return view('auth.login', compact('role', 'title', 'heading', 'label'));
+        [$title, $heading] = self::PAGES[$role];
+        return view('auth.login', compact('role', 'title', 'heading'));
     }
 
     public function attempt(Request $request, string $role)
     {
         $data = $request->validate(
             ['login' => 'required|string', 'password' => 'required|string'],
-            ['required' => 'Enter your login and password.']
+            ['required' => 'Enter your email and password.']
         );
-        $login = trim($data['login']);
-        $isEmail = filter_var($login, FILTER_VALIDATE_EMAIL);
+        $email = Str::lower(trim($data['login']));
+        if (! filter_var($email, FILTER_VALIDATE_EMAIL)) { // accounts are found by email only, not by student ID number
+            return back()->withInput($request->only('login', 'remember'))
+                ->withErrors(['login' => 'Sign in with your email address.']);
+        }
 
         $ok = Auth::attempt([
-            $isEmail ? 'email' : 'id_number' => $isEmail ? Str::lower($login) : $login,
+            'email' => $email,
             'password' => $data['password'],
             // The main page takes every account; /admin/login takes staff (admins and librarians) only.
             'role' => $role === 'admin' ? ['admin', 'librarian'] : array_keys(User::ROLES),
@@ -90,7 +93,6 @@ class AuthController extends Controller
         $data = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|email|max:255|unique:users,email',
-            'id_number' => 'required|string|max:50|unique:users,id_number',
             // The program comes from the dropdown (Admin > Programs); free text only while no programs exist yet.
             'department' => ['required', 'string', 'max:255', ...(Program::exists() ? [Rule::exists('programs', 'name')] : [])],
             'password' => ['required', 'string', 'confirmed', Password::defaults()],

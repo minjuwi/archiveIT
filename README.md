@@ -24,8 +24,9 @@ The seeder creates the admin account `ADMIN_EMAIL` (default admin@archiveit.test
 ## Submissions, reviews and other tools
 
 - After pulling: `composer install` (adds `setasign/fpdi` for PDF watermarks) and `php artisan migrate`.
-- **Librarian accounts:** library staff who look after the collection: they add, edit and publish papers, review student submissions, and manage programs, keywords and authors. Deleting papers, user roles and the audit log stay with admins. `php artisan db:seed` creates `LIBRARIAN_EMAIL` with `LIBRARIAN_PASSWORD`; admins can also make anyone a Librarian under Admin > Users.
-- **Workflow** (when `ARCHIVEIT_SUBMISSIONS=true`): a student submits (My submissions), a librarian or admin approves it, asks for revision or declines it (Admin > Submissions), then publishes approved papers. Status emails use your `MAIL_*` settings.
+- **Librarian accounts:** library staff who look after the collection: they add, edit and publish papers and manage programs, keywords and authors. Deleting papers, user roles and the audit log stay with admins. `php artisan db:seed` creates `LIBRARIAN_EMAIL` with `LIBRARIAN_PASSWORD`; admins can also make anyone a Librarian under Admin > Users.
+- **Accounts** sign in with their email address; registering asks for name, email, program and password (no student ID number).
+- **Student submissions are off.** Only `ARCHIVEIT_SUBMISSIONS=true` in the server's `.env` turns them on (Admin > Settings has no switch for them). Then a student submits (My submissions), a librarian or admin approves it, asks for revision or declines it (Admin > Submissions), then publishes approved papers. Status emails use your `MAIL_*` settings.
 - **Saved-search alerts:** run the scheduler (`php artisan schedule:work`, or cron `* * * * * php artisan schedule:run`). Alerts go out daily at 07:00; `php artisan archiveit:search-alerts` sends them now.
 - **PDF watermark:** set `ARCHIVEIT_PDF_WATERMARK=true` to stamp the reader's name and date on each page. PDFs the free FPDI parser cannot read are sent unstamped.
 - Tests: `php artisan test` (runs on in-memory SQLite).

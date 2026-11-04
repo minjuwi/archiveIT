@@ -7,15 +7,11 @@ use Illuminate\Support\Facades\DB;
 /**
  * Switches an admin can flip on Admin > Settings. Each one overrides a config value;
  * the .env value is the default until the admin saves a choice.
+ * Student submissions are deliberately not here: they stay off unless the server's .env turns them on.
  */
 class SiteSettings
 {
     public const OPTIONS = [
-        'submissions' => [
-            'config' => 'archiveit.submissions',
-            'label' => 'Student submissions',
-            'help' => 'Students can send their papers in from "My submissions"; librarians review and publish them.',
-        ],
         'pdf_requires_login' => [
             'config' => 'archiveit.pdf_requires_login',
             'label' => 'Full PDFs need an account',

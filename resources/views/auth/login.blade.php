@@ -12,8 +12,8 @@
     @csrf
     <h3>{{ $heading }}</h3>
     @if (session()->has('url.intended') && ! $errors->any())<p class="notice" role="status">Please sign in to continue.</p>@endif
-    <label for="login">{{ $label }}</label>
-    <input id="login" type="{{ $role === 'admin' ? 'email' : 'text' }}" name="login" value="{{ old('login') }}" autocomplete="username" required>
+    <label for="login">Email</label>
+    <input id="login" type="email" name="login" value="{{ old('login') }}" autocomplete="username" required>
     <label for="password">Password</label>
     @include('partials.password-input', ['id' => 'password', 'name' => 'password', 'autocomplete' => 'current-password'])
     <label class="auth-remember"><input type="checkbox" name="remember" value="1" @checked(old('remember'))> Keep me signed in</label>
