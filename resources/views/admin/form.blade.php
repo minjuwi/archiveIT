@@ -4,6 +4,13 @@
 <form class="form" method="POST" enctype="multipart/form-data" action="{{ $paper ? route('admin.papers.update', $paper) : route('admin.papers.store') }}" novalidate>
   @csrf
   @if ($paper) @method('PUT') @endif
+  @if ($dupe = session('duplicate'))
+    <div class="notice duplicate-warning" role="alert">
+      <p><strong>This looks like a duplicate.</strong> <a href="{{ route('papers.show', $dupe['id']) }}" target="_blank" rel="noopener">“{{ $dupe['title'] }}” ({{ $dupe['year'] }})</a> is already in the repository ({{ strtolower($dupe['status']) }}). Nothing was saved.</p>
+      <label class="check"><input type="checkbox" name="confirm_duplicate" value="1"> This is a different paper, save it anyway</label>
+      <p class="muted small">If you attached a PDF, choose it again before saving.</p>
+    </div>
+  @endif
   <div class="field"><label for="type">Type</label>
     <select id="type" name="type" required>
       @foreach (['thesis' => 'Thesis', 'capstone' => 'Capstone project'] as $v => $l)<option value="{{ $v }}" @selected(old('type', $paper->type ?? 'thesis') === $v)>{{ $l }}</option>@endforeach
@@ -22,14 +29,24 @@
       @foreach ($programs as $p)<option value="{{ $p->id }}" @selected((string) old('program_id', $paper->program_id ?? '') === (string) $p->id)>{{ $p->name }}</option>@endforeach
     </select>
   </div>
-  <div class="field"><label for="abstract">Abstract</label><textarea id="abstract" name="abstract" rows="8">{{ old('abstract', $paper->abstract ?? '') }}</textarea></div>
+  <div class="field"><label for="abstract">Abstract <span class="muted">No typing needed: paste a screenshot, drop a photo, or choose the PDF below and it fills in by itself</span></label>
+    <div class="abstract-drop" id="abstract-drop">
+      <textarea id="abstract" name="abstract" rows="8" placeholder="Paste a screenshot of the abstract here (Ctrl+V), or drag a photo of the page onto this box. OCR types the text for you.">{{ old('abstract', $paper->abstract ?? '') }}</textarea>
+      <div class="abstract-drop-hint" aria-hidden="true">Drop the photo or PDF to read its abstract</div>
+    </div>
+    <p class="small abstract-tools">
+      <button type="button" class="btn btn-small" id="fill-abstract-image" title="Take or choose a photo, scan or screenshot of the abstract page; its text is read with OCR">Scan abstract from a photo</button>
+      <button type="button" class="btn btn-ghost btn-small" id="fill-abstract">Fill from the PDF</button>
+      <input type="file" id="abstract-image" accept="image/*" hidden>
+      <span id="abstract-status" class="muted small" role="status"></span>
+    </p>
+  </div>
   <div class="field"><label for="keywords">Keywords <span class="muted">Separated by commas</span></label><input id="keywords" name="keywords" value="{{ old('keywords', $paper?->keywords->pluck('name')->join(', ')) }}"></div>
   <div class="field"><label for="cites">Papers cited by this paper <span class="muted">Optional. Hold Ctrl or Cmd to pick several. Citations are also found automatically from the PDF text.</span></label>
     <select id="cites" name="cites[]" multiple size="5">
       @foreach ($allPapers as $p)@continue($paper && $p->id === $paper->id)<option value="{{ $p->id }}" @selected(in_array($p->id, old('cites', $paper?->cites->pluck('id')->all() ?? [])))>{{ $p->title }} ({{ $p->year }})</option>@endforeach
     </select></div>
-  <div class="field"><label for="pdf">PDF file <span class="muted">Up to 20 MB</span></label><input id="pdf" type="file" name="pdf" accept="application/pdf">
-    <p class="small"><button type="button" class="btn btn-ghost btn-small" id="fill-abstract">Fill abstract from PDF</button> <span id="abstract-status" class="muted small"></span></p>
+  <div class="field"><label for="pdf">PDF file <span class="muted">Up to 20 MB. If the Abstract box is empty, it fills in from the PDF automatically (scanned PDFs are read with OCR).</span></label><input id="pdf" type="file" name="pdf" accept="application/pdf">
     @if ($paper?->pdf_path)<p class="muted small">A PDF is on file. Choose a new one to replace it.</p>@endif
     @error('pdf')<p class="error">{{ $message }}</p>@enderror</div>
   @if ($paper && $paper->similarity !== null)
@@ -55,30 +72,116 @@
     <div class="field"><label for="embargo_until">Embargo until <span class="muted">Optional. The abstract stays public; the PDF opens on this date.</span></label>
       <input id="embargo_until" type="date" name="embargo_until" value="{{ old('embargo_until', $paper?->embargo_until?->toDateString()) }}">@error('embargo_until')<p class="error">{{ $message }}</p>@enderror</div>
   </div>
+  <div class="field-row">
+    <div class="field"><label for="call_number">Shelf / call number <span class="muted">Where the printed copy is kept, e.g. “TH 2024 BSIT-012”</span></label>
+      <input id="call_number" name="call_number" maxlength="60" value="{{ old('call_number', $paper->call_number ?? '') }}">@error('call_number')<p class="error">{{ $message }}</p>@enderror</div>
+    <div class="field"><label for="copy_status">Printed copy</label>
+      <select id="copy_status" name="copy_status">
+        <option value="">No printed copy recorded</option>
+        @foreach (\App\Models\Paper::COPY_STATUSES as $v => $l)<option value="{{ $v }}" @selected(old('copy_status', $paper->copy_status ?? '') === $v)>{{ $l }}</option>@endforeach
+      </select></div>
+  </div>
   <label class="check"><input type="checkbox" name="published" value="1" @checked(old('published', $paper->published ?? false))> Publish this paper so it appears on the public site</label>
   <div class="form-actions"><button class="btn" type="submit">Save paper</button><a class="btn btn-ghost" href="{{ route('admin.papers.index') }}">Cancel</a></div>
 </form>
 <script>
 (function () {
-  var btn = document.getElementById('fill-abstract'), status = document.getElementById('abstract-status');
-  if (!btn) return;
-  btn.addEventListener('click', function () {
-    var file = document.getElementById('pdf').files[0];
-    if (!file) { status.textContent = 'Choose a PDF file first.'; return; }
-    var form = btn.closest('form'), data = new FormData();
-    data.append('pdf', file);
-    data.append('_token', form.querySelector('input[name=_token]').value);
-    status.textContent = 'Reading the PDF…';
-    fetch('{{ route('admin.papers.abstract') }}', { method: 'POST', body: data, headers: { 'Accept': 'application/json' } })
+  var pdfBtn = document.getElementById('fill-abstract'), imgBtn = document.getElementById('fill-abstract-image');
+  var imgInput = document.getElementById('abstract-image'), pdfInput = document.getElementById('pdf');
+  var box = document.getElementById('abstract'), drop = document.getElementById('abstract-drop');
+  var status = document.getElementById('abstract-status');
+  if (!pdfBtn) return;
+  var token = pdfBtn.closest('form').querySelector('input[name=_token]').value;
+  var MAX_OCR_BYTES = 1024 * 1024; // the free OCR service refuses bigger files
+  var busy = false;
+
+  // Phone photos are often several MB: shrink them in the browser (JPEG, at most 2000 px) so the OCR service accepts them.
+  function shrink(file) {
+    if (file.size <= MAX_OCR_BYTES || !window.createImageBitmap) return Promise.resolve(file);
+    return createImageBitmap(file).then(function (img) {
+      function attempt(maxSide, quality) {
+        var scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+        var c = document.createElement('canvas');
+        c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        return new Promise(function (ok) { c.toBlob(ok, 'image/jpeg', quality); }).then(function (blob) {
+          if (blob.size > MAX_OCR_BYTES && maxSide > 1000) return attempt(maxSide - 400, quality - 0.1);
+          return new File([blob], 'abstract.jpg', { type: 'image/jpeg' });
+        });
+      }
+      return attempt(2000, 0.85);
+    }).catch(function () { return file; }); // let the server explain if the browser cannot shrink it
+  }
+
+  // Sends the file, then puts the abstract it found into the Abstract box. OCR results get an extra "check the spelling" note.
+  function fill(url, field, file, waiting, quiet) {
+    if (busy) return;
+    busy = true;
+    status.textContent = waiting;
+    pdfBtn.disabled = imgBtn.disabled = true;
+    drop.classList.add('is-reading');
+    (field === 'image' ? shrink(file) : Promise.resolve(file)).then(function (upload) {
+      var data = new FormData();
+      data.append(field, upload, upload.name || (field === 'image' ? 'abstract.png' : 'paper.pdf'));
+      data.append('_token', token);
+      return fetch(url, { method: 'POST', body: data, headers: { 'Accept': 'application/json' } });
+    })
       .then(function (r) { return r.json(); })
       .then(function (j) {
-        var box = document.getElementById('abstract');
-        if (!j.ok) { status.textContent = j.message || 'Could not read the PDF.'; return; }
-        if (box.value.trim() && !confirm('Replace the abstract you already typed?')) { status.textContent = ''; return; }
+        if (!j.ok) { status.textContent = j.message || (j.errors && j.errors[field] && j.errors[field][0]) || 'The file could not be read.'; return; }
+        if (box.value.trim() && !quiet && !confirm('Replace the abstract that is already in the box?')) { status.textContent = ''; return; }
         box.value = j.abstract;
-        status.textContent = 'Abstract filled in. Please check it before saving.';
+        status.textContent = j.ocr
+          ? 'Abstract filled in with OCR. Check it carefully, as OCR can misread letters.'
+          : 'Abstract filled in from the PDF. Please check it before saving.';
       })
-      .catch(function () { status.textContent = 'Could not read the PDF. Please type the abstract in.'; });
+      .catch(function () { status.textContent = 'The file could not be read. Please type the abstract in.'; })
+      .then(function () { busy = false; pdfBtn.disabled = imgBtn.disabled = false; imgInput.value = ''; drop.classList.remove('is-reading'); });
+  }
+
+  function fromImage(file) { fill('{{ route('admin.papers.abstract-image') }}', 'image', file, 'Reading the image with OCR… this can take a little while.'); }
+  function fromPdf(file, quiet) { fill('{{ route('admin.papers.abstract') }}', 'pdf', file, 'Reading the abstract from the PDF… (scanned PDFs are read with OCR, which can take up to a minute)', quiet); }
+
+  pdfBtn.addEventListener('click', function () {
+    if (!pdfInput.files[0]) { status.textContent = 'Choose the PDF file below first.'; pdfInput.focus(); return; }
+    fromPdf(pdfInput.files[0]);
+  });
+  imgBtn.addEventListener('click', function () { imgInput.click(); });
+  imgInput.addEventListener('change', function () { if (imgInput.files[0]) fromImage(imgInput.files[0]); });
+
+  // Choosing the paper's PDF fills an empty Abstract box by itself.
+  pdfInput.addEventListener('change', function () {
+    if (!pdfInput.files[0]) return;
+    if (box.value.trim()) { status.textContent = 'PDF chosen. Use “Fill from the PDF” if you want to replace the abstract with the one in the PDF.'; return; }
+    fromPdf(pdfInput.files[0], true);
+  });
+
+  // Paste a screenshot straight into the box (Win+Shift+S, then Ctrl+V). Pasted text works as usual.
+  box.addEventListener('paste', function (e) {
+    var items = (e.clipboardData && e.clipboardData.files) || [];
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].type.indexOf('image/') === 0) { e.preventDefault(); fromImage(items[i]); return; }
+    }
+  });
+
+  // Drag a photo or the PDF onto the box.
+  ['dragenter', 'dragover'].forEach(function (t) {
+    drop.addEventListener(t, function (e) {
+      if (e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types, 'Files') > -1) { e.preventDefault(); drop.classList.add('is-over'); }
+    });
+  });
+  ['dragleave', 'drop'].forEach(function (t) { drop.addEventListener(t, function () { drop.classList.remove('is-over'); }); });
+  drop.addEventListener('drop', function (e) {
+    var file = e.dataTransfer && e.dataTransfer.files[0];
+    if (!file) return;
+    e.preventDefault();
+    if (file.type.indexOf('image/') === 0) { fromImage(file); return; }
+    if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
+      if (!pdfInput.files[0] && window.DataTransfer) { var dt = new DataTransfer(); dt.items.add(file); pdfInput.files = dt.files; } // also attach it as the paper's PDF
+      fromPdf(file);
+      return;
+    }
+    status.textContent = 'Drop a photo, screenshot or PDF of the abstract.';
   });
 })();
 </script>

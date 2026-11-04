@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
+use App\Models\Paper;
 use App\Services\Stats;
 use Illuminate\Http\Request;
 
@@ -17,7 +18,11 @@ class AdminDashboardController extends Controller
             'byYear' => Stats::byYear(),
             'keywords' => Stats::topKeywords(),
             'mostViewed' => Stats::mostViewed(),
-            'recent' => AuditLog::with('user')->latest('id')->limit(8)->get(),
+            // The librarian's to-do list: incomplete records, newest first.
+            'attention' => Paper::needsAttention()->withCount('keywords')->latestFirst()->limit(8)->get(),
+            'attentionCount' => Paper::needsAttention()->count(),
+            // The audit log is for admins only, so librarians do not get the recent-activity list.
+            'recent' => auth()->user()->isAdmin() ? AuditLog::with('user')->latest('id')->limit(8)->get() : collect(),
         ]);
     }
 
@@ -31,7 +36,7 @@ class AdminDashboardController extends Controller
         return view('admin.audit', [
             'logs' => $logs,
             'action' => $action,
-            'groups' => ['paper' => 'Papers', 'submission' => 'Submissions', 'review' => 'Reviews', 'program' => 'Programs', 'keyword' => 'Keywords', 'author' => 'Authors', 'user' => 'Users', 'import' => 'Imports'],
+            'groups' => ['paper' => 'Papers', 'submission' => 'Submissions', 'review' => 'Reviews', 'program' => 'Programs', 'keyword' => 'Keywords', 'author' => 'Authors', 'user' => 'Users'],
         ]);
     }
 }

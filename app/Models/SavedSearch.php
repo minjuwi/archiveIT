@@ -9,11 +9,11 @@ use Illuminate\Database\Eloquent\Model;
 /** A search a signed-in user saved; with `alerts` on they get an email when new papers match. */
 class SavedSearch extends Model
 {
-    protected $fillable = ['name', 'params', 'alerts', 'last_checked_at'];
+    protected $fillable = ['name', 'params', 'alerts', 'last_checked_at', 'last_seen_at'];
 
     protected function casts(): array
     {
-        return ['params' => 'array', 'alerts' => 'boolean', 'last_checked_at' => 'datetime'];
+        return ['params' => 'array', 'alerts' => 'boolean', 'last_checked_at' => 'datetime', 'last_seen_at' => 'datetime'];
     }
 
     public function user() { return $this->belongsTo(User::class); }
@@ -21,6 +21,12 @@ class SavedSearch extends Model
     public function matches(): Builder
     {
         return PaperSearch::apply(Paper::published(), PaperSearch::params($this->params));
+    }
+
+    /** Papers published since the user last opened this search: the "3 new" badge (works without email). */
+    public function newCount(): int
+    {
+        return $this->matches()->where('papers.published_at', '>', $this->last_seen_at ?? $this->created_at)->count();
     }
 
     public function url(): string

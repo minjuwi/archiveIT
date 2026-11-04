@@ -377,3 +377,29 @@ a.stat:hover { border-color: var(--maroon); }
 .side-brand { display: flex; align-items: center; gap: .6rem; }
 .side-brand .campus-logo { height: 38px; }
 .side-brand .brand-divider { height: 26px; }
+.abstract-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+
+/* ---------- abstract box: paste / drop a photo or PDF ---------- */
+.abstract-drop { position: relative; }
+.abstract-drop-hint { display: none; position: absolute; inset: 0; align-items: center; justify-content: center; border: 2px dashed var(--maroon); border-radius: 4px; background: rgba(241, 230, 189, .92); color: var(--maroon-deep); font-weight: 600; pointer-events: none; }
+.abstract-drop.is-over .abstract-drop-hint { display: flex; }
+.abstract-drop.is-reading textarea { background: #fbf9f5; color: var(--muted); }
+
+/* Program dropdown on the register form, matching the text boxes */
+.auth-page .signin select { width: 100%; min-height: 44px; padding: 9px 10px; border: 1px solid var(--auth-line); border-radius: 0; background: #fff; font: 14px Arial, Helvetica, sans-serif; color: var(--auth-ink); }
+.auth-page .signin select:focus { outline: 2px solid var(--auth-gold); outline-offset: 0; border-color: var(--auth-gold); }
+
+/* ---------- role tools: alerts, bibliography, users, settings, needs attention ---------- */
+.nav-badge { display: inline-block; min-width: 1.3rem; margin-left: .1rem; padding: 0 .35rem; border-radius: 99px; background: var(--gold); color: var(--maroon-deep); font-size: .75rem; font-weight: 700; line-height: 1.3rem; text-align: center; }
+.new-badge { display: inline-block; margin-left: .35rem; padding: 0 .45rem; border-radius: 99px; background: var(--gold-soft); border: 1px solid var(--gold); color: var(--maroon-deep); font-size: .75rem; font-weight: 600; }
+.recent-item { margin: .3rem 0; font-size: .9rem; line-height: 1.35; }
+.bibliography { list-style: none; margin: 1rem 0; padding: 0; }
+.bibliography li { margin: 0 0 1rem 2rem; text-indent: -2rem; line-height: 1.6; overflow-wrap: anywhere; }
+.bib-actions { flex-wrap: wrap; align-items: center; }
+.temp-password-value code { font-size: 1.2rem; letter-spacing: .05em; padding: .15rem .5rem; background: var(--white); border: 1px solid var(--line); border-radius: 4px; }
+tr.is-deactivated td { color: var(--muted); background: #faf7f3; }
+.setting { padding: .75rem 0; border-bottom: 1px solid var(--line); }
+.setting .muted { margin: .25rem 0 0 1.6rem; }
+.missing-items { color: #7a5300; }
+.stat-attention b { color: #7a5300; }
+.duplicate-warning p { margin: .3rem 0; }

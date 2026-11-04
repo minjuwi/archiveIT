@@ -6,10 +6,8 @@ use App\Models\AuditLog;
 use App\Models\Author;
 use App\Models\Keyword;
 use App\Models\Paper;
-use App\Models\Program;
 use App\Services\Similarity;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
 
 class AdminToolsTest extends TestCase
@@ -20,33 +18,17 @@ class AdminToolsTest extends TestCase
     {
         $admin = $this->user('admin');
         $this->paper();
-        foreach (['/admin/dashboard', '/admin/papers', '/admin/audit', '/admin/import', '/admin/keywords', '/admin/authors', '/admin/users', '/admin/programs'] as $url) {
+        foreach (['/admin/dashboard', '/admin/papers', '/admin/audit', '/admin/keywords', '/admin/authors', '/admin/users', '/admin/programs'] as $url) {
             $this->actingAs($admin)->get($url)->assertOk();
         }
-        $this->actingAs($this->user('faculty'))->get('/admin/dashboard')->assertForbidden();
+        $this->actingAs($this->user('student'))->get('/admin/dashboard')->assertForbidden();
     }
 
-    public function test_bulk_import(): void
+    public function test_bulk_import_is_gone(): void
     {
         $admin = $this->user('admin');
-        $this->paper(['title' => 'Already Here', 'year' => 2020]);
-        $csv = "title,type,year,authors,adviser,program,keywords,abstract,pdf\n"
-            . "Solar Dryer Monitoring,capstone,2023,\"Dela Cruz, Juan; Santos, Maria\",Prof. Reyes,BS Agriculture,\"solar, iot\",A dryer.,\n"
-            . "Already Here,thesis,2020,\"Lim, Ken\",,,,,\n"
-            . "Bad Type,essay,2023,\"Lim, Ken\",,,,,\n"
-            . "Missing File,thesis,2023,\"Lim, Ken\",,,,,missing.pdf\n";
-        $file = UploadedFile::fake()->createWithContent('papers.csv', $csv);
-
-        $this->actingAs($admin)->post('/admin/import', ['csv' => $file, 'published' => '1'])->assertRedirect('/admin/import');
-        $report = session('report');
-        $this->assertSame(1, $report['created']);
-        $this->assertCount(3, $report['skipped']);
-
-        $p = Paper::where('title', 'Solar Dryer Monitoring')->firstOrFail();
-        $this->assertTrue($p->published);
-        $this->assertSame(['Dela Cruz, Juan', 'Santos, Maria'], $p->authors->pluck('name')->all());
-        $this->assertSame('BS Agriculture', Program::find($p->program_id)->name);
-        $this->assertTrue(AuditLog::where('action', 'import.csv')->exists());
+        $this->actingAs($admin)->get('/admin/import')->assertNotFound();
+        $this->actingAs($admin)->get('/admin/dashboard')->assertDontSee('Bulk import');
     }
 
     public function test_merge_rename_and_delete_keywords(): void

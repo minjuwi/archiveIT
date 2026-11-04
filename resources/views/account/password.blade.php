@@ -4,7 +4,9 @@
 <section class="wrap section">
   <div class="page-head"><h1>Change password</h1>
     <p class="muted">Signed in as {{ auth()->user()->email }}.</p></div>
-  @if ($forced)
+  @if ($reset)
+    <p class="notice" role="alert">An admin reset your password. Enter the temporary password you were given as your current password, then choose your own.</p>
+  @elseif ($forced)
     <p class="notice" role="alert">Your password is too easy to guess. Choose a new one to keep using ArchiveIT.</p>
   @endif
   <form class="form" method="POST" action="{{ route('account.password.update') }}" novalidate>

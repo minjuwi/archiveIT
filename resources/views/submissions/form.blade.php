@@ -3,11 +3,8 @@
 @section('content')
 <section class="wrap section">
   <div class="page-head"><h1>{{ $paper ? 'Revise submission' : 'New submission' }}</h1>
-    <p class="muted">{{ $paper ? 'Make the changes your adviser asked for, then send it back.' : 'Your adviser reviews it first. Nothing is public until an admin publishes it.' }}</p></div>
+    <p class="muted">{{ $paper ? 'Make the changes the library asked for, then send it back.' : 'A librarian reviews it first. Nothing is public until it is published.' }}</p></div>
   @if ($paper)@include('partials.review-history')@endif
-  @if ($advisers->isEmpty())
-    <p class="notice">No faculty advisers have accounts yet. Ask an admin to give your adviser a faculty account before you submit.</p>
-  @endif
   <form class="form" method="POST" enctype="multipart/form-data" action="{{ $paper ? route('submissions.update', $paper) : route('submissions.store') }}" novalidate>
     @csrf
     @if ($paper) @method('PUT') @endif
@@ -22,11 +19,8 @@
     <div class="field"><label for="authors">Authors <span class="muted">One per line, for example “Dela Cruz, Juan”</span></label>
       <textarea id="authors" name="authors" rows="4" required>{{ old('authors', $paper ? $paper->authors->pluck('name')->join("\n") : auth()->user()->name) }}</textarea>@error('authors')<p class="error">{{ $message }}</p>@enderror</div>
     <div class="field-row">
-      <div class="field"><label for="adviser_id">Adviser</label>
-        <select id="adviser_id" name="adviser_id" required>
-          <option value="">Choose your adviser</option>
-          @foreach ($advisers as $a)<option value="{{ $a->id }}" @selected((string) old('adviser_id', $paper->adviser_id ?? '') === (string) $a->id)>{{ $a->name }}{{ $a->department ? " – {$a->department}" : '' }}</option>@endforeach
-        </select>@error('adviser_id')<p class="error">{{ $message }}</p>@enderror</div>
+      <div class="field"><label for="adviser">Adviser <span class="muted">Name as it should be printed</span></label>
+        <input id="adviser" name="adviser" value="{{ old('adviser', $paper->adviser ?? '') }}" required>@error('adviser')<p class="error">{{ $message }}</p>@enderror</div>
       <div class="field"><label for="program_id">Program</label>
         <select id="program_id" name="program_id">
           <option value="">No program</option>
@@ -38,7 +32,7 @@
     <div class="field"><label for="pdf">Manuscript PDF <span class="muted">Up to 20 MB{{ $paper ? '. Leave empty to keep the current file.' : '' }}</span></label>
       <input id="pdf" type="file" name="pdf" accept="application/pdf" {{ $paper ? '' : 'required' }}>@error('pdf')<p class="error">{{ $message }}</p>@enderror</div>
     @if ($paper)
-      <div class="field"><label for="response">Note to your adviser <span class="muted">Optional. What did you change?</span></label><textarea id="response" name="response" rows="4">{{ old('response') }}</textarea></div>
+      <div class="field"><label for="response">Note to the librarian <span class="muted">Optional. What did you change?</span></label><textarea id="response" name="response" rows="4">{{ old('response') }}</textarea></div>
     @endif
     <div class="form-actions"><button class="btn" type="submit">{{ $paper ? 'Send revision' : 'Submit for review' }}</button><a class="btn btn-ghost" href="{{ route('submissions.index') }}">Cancel</a></div>
   </form>

@@ -8,15 +8,16 @@ use App\Http\Controllers\CitationController;
 use App\Http\Controllers\CronController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ImageSearchController;
-use App\Http\Controllers\ImportController;
 use App\Http\Controllers\LibraryController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\SavedSearchController;
 use App\Http\Controllers\SiteController;
 use App\Http\Controllers\SubmissionController;
+use App\Http\Controllers\SystemController;
 use App\Http\Controllers\TaxonomyController;
 use App\Http\Controllers\UserController;
 use App\Http\Middleware\EnsureAdmin;
+use App\Http\Middleware\EnsureStaff;
 use Illuminate\Support\Facades\Route;
 
 // Daily job for hosts that sleep (Render free plan): called by .github/workflows/search-alerts.yml with CRON_SECRET.
@@ -57,6 +58,8 @@ Route::middleware('auth')->group(function () {
 
     Route::controller(LibraryController::class)->group(function () {
         Route::get('/library', 'index')->name('library.index');
+        Route::get('/library/bibliography', 'bibliography')->name('library.bibliography');
+        Route::delete('/library/recent', 'clearRecent')->name('library.recent.clear');
         Route::post('/library/folders', 'addFolder')->name('library.folders.store');
         Route::delete('/library/folders/{folder}', 'deleteFolder')->name('library.folders.destroy');
         Route::post('/library/{paper}', 'toggle')->whereNumber('paper')->name('library.toggle');
@@ -64,6 +67,7 @@ Route::middleware('auth')->group(function () {
     });
     Route::controller(SavedSearchController::class)->group(function () {
         Route::post('/saved-searches', 'store')->name('saved-searches.store');
+        Route::get('/saved-searches/{search}/open', 'open')->name('saved-searches.open');
         Route::patch('/saved-searches/{search}', 'toggle')->name('saved-searches.toggle');
         Route::delete('/saved-searches/{search}', 'destroy')->name('saved-searches.destroy');
     });
@@ -76,7 +80,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/submissions/{paper}/edit', 'form')->whereNumber('paper')->name('submissions.edit');
         Route::put('/submissions/{paper}', 'save')->whereNumber('paper')->middleware('throttle:10,1')->name('submissions.update');
     });
-    Route::middleware(['submissions', 'role:faculty,admin'])->controller(ReviewController::class)->group(function () {
+    Route::middleware(['submissions', EnsureStaff::class])->controller(ReviewController::class)->group(function () {
         Route::get('/reviews', 'index')->name('reviews.index');
         Route::get('/reviews/{paper}', 'show')->whereNumber('paper')->name('reviews.show');
         Route::post('/reviews/{paper}/decide', 'decide')->whereNumber('paper')->name('reviews.decide');
@@ -84,7 +88,7 @@ Route::middleware('auth')->group(function () {
     });
 });
 
-Route::redirect('/faculty/login', '/login'); // faculty sign in on the main sign-in page
+Route::redirect('/faculty/login', '/login'); // old address from before the Faculty role was removed
 
 Route::controller(AuthController::class)->group(function () {
     // Guests only: someone already signed in is sent to their start page (see redirectUsersTo in bootstrap/app.php).
@@ -99,27 +103,26 @@ Route::controller(AuthController::class)->group(function () {
     Route::post('/logout', 'logout')->name('logout');
 });
 
-Route::prefix('admin')->name('admin.')->middleware(EnsureAdmin::class)->group(function () {
+// Admin panel: admins and librarians look after the collection. Deleting papers, users and the audit log are admins only.
+Route::prefix('admin')->name('admin.')->middleware(EnsureStaff::class)->group(function () {
     Route::redirect('/', '/admin/dashboard');
     Route::get('dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
-    Route::get('audit', [AdminDashboardController::class, 'audit'])->name('audit');
+    Route::get('audit', [AdminDashboardController::class, 'audit'])->middleware(EnsureAdmin::class)->name('audit');
 
     Route::controller(AdminController::class)->group(function () {
         Route::get('papers', 'papers')->name('papers.index');
+        Route::get('papers/report.csv', 'report')->name('papers.report');
         Route::get('papers/new', 'form')->name('papers.create');
         Route::get('papers/{paper}/edit', 'form')->name('papers.edit');
         Route::post('papers', 'save')->name('papers.store');
-        Route::post('papers/abstract', 'abstractFromPdf')->name('papers.abstract');
+        Route::post('papers/abstract', 'abstractFromPdf')->middleware('throttle:20,1')->name('papers.abstract');
+        Route::post('papers/abstract-image', 'abstractFromImage')->middleware('throttle:20,1')->name('papers.abstract-image');
         Route::put('papers/{paper}', 'save')->name('papers.update');
-        Route::delete('papers/{paper}', 'destroy')->name('papers.destroy');
+        Route::delete('papers/{paper}', 'destroy')->middleware(EnsureAdmin::class)->name('papers.destroy');
         Route::get('programs', 'programs')->name('programs.index');
         Route::post('programs', 'addProgram')->name('programs.store');
         Route::delete('programs/{program}', 'deleteProgram')->name('programs.destroy');
     });
-
-    Route::get('import', [ImportController::class, 'form'])->name('import');
-    Route::post('import', [ImportController::class, 'run'])->name('import.run');
-    Route::get('import/template.csv', [ImportController::class, 'template'])->name('import.template');
 
     Route::controller(TaxonomyController::class)->whereIn('kind', ['keywords', 'authors'])->group(function () {
         Route::get('{kind}', 'index')->name('taxonomy.index');
@@ -128,6 +131,14 @@ Route::prefix('admin')->name('admin.')->middleware(EnsureAdmin::class)->group(fu
         Route::delete('{kind}/{id}', 'destroy')->whereNumber('id')->name('taxonomy.destroy');
     });
 
-    Route::get('users', [UserController::class, 'index'])->name('users.index');
-    Route::put('users/{user}', [UserController::class, 'update'])->name('users.update');
+    Route::middleware(EnsureAdmin::class)->group(function () {
+        Route::get('users', [UserController::class, 'index'])->name('users.index');
+        Route::put('users/{user}', [UserController::class, 'update'])->name('users.update');
+        Route::post('users/{user}/reset-password', [UserController::class, 'resetPassword'])->name('users.reset-password');
+        Route::post('users/{user}/active', [UserController::class, 'toggleActive'])->name('users.active');
+        Route::get('settings', [SystemController::class, 'settings'])->name('settings');
+        Route::put('settings', [SystemController::class, 'saveSettings'])->name('settings.save');
+        Route::get('backup', [SystemController::class, 'backup'])->name('backup');
+        Route::post('backup', [SystemController::class, 'downloadBackup'])->middleware('throttle:5,1')->name('backup.download');
+    });
 });

@@ -3,6 +3,9 @@
 @section('content')
 <section class="wrap section library">
   <div class="page-head"><h1>My library</h1><p class="muted">Papers you saved, newest first. Sort them into folders and add private notes.</p></div>
+  @if (($newTotal = $searches->sum('new_count')) > 0)
+    <p class="notice" role="status"><strong>{{ $newTotal }} new {{ Str::plural('paper', $newTotal) }}</strong> {{ $newTotal === 1 ? 'matches' : 'match' }} your saved searches. Open a search below to see {{ $newTotal === 1 ? 'it' : 'them' }}.</p>
+  @endif
   <div class="library-grid">
     <aside class="library-side">
       <h2>Folders</h2>
@@ -23,6 +26,9 @@
       @endif
 
       @if ($papers->isNotEmpty())
+        <h2>Reference list</h2>
+        <p><a class="btn btn-small" href="{{ route('library.bibliography', ['folder' => $folder?->id]) }}">Make a bibliography</a></p>
+        <p class="muted small">APA, MLA or IEEE, ready to paste into your RRL or download for Word.</p>
         <h2>Export</h2>
         <p class="small"><a href="{{ route('cite.library', ['bib', 'folder' => $folder?->id]) }}">BibTeX</a> · <a href="{{ route('cite.library', ['ris', 'folder' => $folder?->id]) }}">RIS</a></p>
       @endif
@@ -30,7 +36,8 @@
       <h2>Saved searches</h2>
       @forelse ($searches as $s)
         <div class="saved-search">
-          <a href="{{ $s->url() }}">{{ $s->name }}</a>
+          <a href="{{ route('saved-searches.open', $s) }}">{{ $s->name }}</a>
+          @if ($s->new_count)<span class="new-badge" title="Published since you last opened this search">{{ $s->new_count }} new</span>@endif
           <div class="small">
             <form class="inline-form" method="POST" action="{{ route('saved-searches.toggle', $s) }}">@csrf @method('PATCH')<button class="linkbtn" type="submit">{{ $s->alerts ? 'Alerts on' : 'Alerts off' }}</button></form>
             ·
@@ -38,8 +45,18 @@
           </div>
         </div>
       @empty
-        <p class="muted small">Search for something, then use “Save search” to get an email when new papers match.</p>
+        <p class="muted small">Search for something, then use “Save search”. New papers that match it show up here.</p>
       @endforelse
+
+      <h2>Recently viewed</h2>
+      @forelse ($recent as $r)
+        <p class="recent-item"><a href="{{ route('papers.show', $r) }}">{{ Str::limit($r->title, 70) }}</a> <span class="muted small">{{ \Illuminate\Support\Carbon::parse($r->pivot->viewed_at)->diffForHumans() }}</span></p>
+      @empty
+        <p class="muted small">Papers you open appear here, so you can find them again.</p>
+      @endforelse
+      @if ($recent->isNotEmpty())
+        <form method="POST" action="{{ route('library.recent.clear') }}">@csrf @method('DELETE')<button class="linkbtn small" type="submit">Clear this list</button></form>
+      @endif
     </aside>
 
     <div>

@@ -12,9 +12,8 @@ class DashboardController extends Controller
         $on = config('archiveit.submissions');
 
         return redirect()->route(match (true) {
-            $r->user()->isAdmin() => 'admin.dashboard',
+            $r->user()->isStaff() => 'admin.dashboard',
             ! $on => 'library.index',
-            $r->user()->isFaculty() => 'reviews.index',
             default => 'submissions.index',
         });
     }

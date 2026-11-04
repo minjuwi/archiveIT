@@ -8,24 +8,22 @@ use App\Models\Review;
 use App\Notifications\SubmissionUpdate;
 use Illuminate\Http\Request;
 
-/** Advisers review the submissions assigned to them; admins can review any and publish approved ones. */
+/** Librarians and admins review student submissions (approve, ask for revision, decline) and publish approved ones. */
 class ReviewController extends Controller
 {
     private function authorizeReview(Request $r, Paper $paper): void
     {
-        abort_unless($paper->submitted_by && ($r->user()->isAdmin() || $paper->adviser_id === $r->user()->id), 403);
+        abort_unless($paper->submitted_by && $r->user()->isStaff(), 403);
     }
 
     public function index(Request $r)
     {
-        $user = $r->user();
         $filter = in_array($r->query('filter'), ['pending', 'approved', 'reviewed', 'all'], true) ? $r->query('filter') : 'pending';
         $papers = Paper::whereNotNull('submitted_by')
-            ->when(! $user->isAdmin(), fn ($q) => $q->where('adviser_id', $user->id))
             ->when($filter === 'pending', fn ($q) => $q->where('status', 'submitted'))
             ->when($filter === 'approved', fn ($q) => $q->where('status', 'approved'))
             ->when($filter === 'reviewed', fn ($q) => $q->whereIn('status', ['revision', 'declined', 'published']))
-            ->with(['submitter', 'adviserUser', 'authors'])->latest('updated_at')->paginate(20)->withQueryString();
+            ->with(['submitter', 'authors'])->latest('updated_at')->paginate(20)->withQueryString();
 
         return view('reviews.index', compact('papers', 'filter'));
     }
@@ -34,7 +32,7 @@ class ReviewController extends Controller
     {
         $this->authorizeReview($r, $paper);
 
-        return view('reviews.show', ['paper' => $paper->load(['authors', 'keywords', 'program', 'submitter', 'adviserUser', 'reviews.reviewer'])]);
+        return view('reviews.show', ['paper' => $paper->load(['authors', 'keywords', 'program', 'submitter', 'reviews.reviewer'])]);
     }
 
     public function decide(Request $r, Paper $paper)
@@ -56,7 +54,8 @@ class ReviewController extends Controller
 
     public function publish(Request $r, Paper $paper)
     {
-        abort_unless($r->user()->isAdmin() && $paper->status === 'approved', 403);
+        $this->authorizeReview($r, $paper);
+        abort_unless($paper->status === 'approved', 403);
         $paper->update(['status' => 'published', 'published' => true, 'published_at' => now()]);
         $paper->autoCite();
         AuditLog::record('paper.published', $paper, $paper->title);

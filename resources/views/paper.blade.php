@@ -5,10 +5,10 @@
   @unless ($paper->published)
     <p class="notice">Not public yet ({{ strtolower($paper->status_label) }}). Only admins, the adviser and the student who submitted it can see this page.
       @if (config('archiveit.submissions'))
-        @if ($paper->submitted_by && auth()->user()?->canReview()) <a href="{{ route('reviews.show', $paper) }}">Open review</a>@endif
+        @if ($paper->submitted_by && auth()->user()?->isStaff()) <a href="{{ route('reviews.show', $paper) }}">Open review</a>@endif
         @if ($paper->editableBy(auth()->user())) <a href="{{ route('submissions.edit', $paper) }}">Edit submission</a>@endif
       @endif
-      @if (auth()->user()?->isAdmin()) <a href="{{ route('admin.papers.edit', $paper) }}">Edit paper</a>@endif
+      @if (auth()->user()?->isStaff()) <a href="{{ route('admin.papers.edit', $paper) }}">Edit paper</a>@endif
     </p>
   @endunless
   <p class="paper-meta">
@@ -22,6 +22,9 @@
     @if ($paper->adviser)<div><dt>Adviser</dt><dd>{{ $paper->adviser }}</dd></div>@endif
     <div><dt>Year</dt><dd>{{ $paper->year }}</dd></div>
     <div><dt>Campus</dt><dd>{{ config('archiveit.campus') }}</dd></div>
+    @if ($paper->call_number || $paper->copy_status)
+      <div><dt>Printed copy</dt><dd>{{ $paper->copy_status ? \App\Models\Paper::COPY_STATUSES[$paper->copy_status] : 'In the library' }}@if ($paper->call_number)<span class="muted small"> · Shelf {{ $paper->call_number }}</span>@endif</dd></div>
+    @endif
     @if ($paper->published)<div><dt>Views</dt><dd>{{ number_format($paper->views) }}</dd></div><div><dt>Downloads</dt><dd>{{ number_format($paper->downloads) }}</dd></div>@endif
   </dl>
   @if ($paper->pdf_path)<p>@include('partials.pdf-button', ['paper' => $paper, 'class' => 'btn'])</p>@endif

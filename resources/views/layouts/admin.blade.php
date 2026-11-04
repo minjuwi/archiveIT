@@ -18,13 +18,16 @@
     <nav aria-label="Admin">
       <a href="{{ route('admin.dashboard') }}" @class(['active' => request()->routeIs('admin.dashboard')])>Dashboard</a>
       <a href="{{ route('admin.papers.index') }}" @class(['active' => request()->routeIs('admin.papers.*')])>Papers</a>
-      @if (config('archiveit.submissions'))<a href="{{ route('reviews.index') }}">Submissions</a>@endif
-      <a href="{{ route('admin.import') }}" @class(['active' => request()->routeIs('admin.import*')])>Bulk import</a>
+      @if (config('archiveit.submissions'))<a href="{{ route('reviews.index') }}" @class(['active' => request()->routeIs('reviews.*')])>Submissions</a>@endif
       <a href="{{ route('admin.programs.index') }}" @class(['active' => request()->routeIs('admin.programs.*')])>Programs</a>
       <a href="{{ route('admin.taxonomy.index', 'keywords') }}" @class(['active' => request()->is('admin/keywords*')])>Keywords</a>
       <a href="{{ route('admin.taxonomy.index', 'authors') }}" @class(['active' => request()->is('admin/authors*')])>Authors</a>
-      <a href="{{ route('admin.users.index') }}" @class(['active' => request()->routeIs('admin.users.*')])>Users</a>
-      <a href="{{ route('admin.audit') }}" @class(['active' => request()->routeIs('admin.audit')])>Audit log</a>
+      @if (auth()->user()->isAdmin())
+        <a href="{{ route('admin.users.index') }}" @class(['active' => request()->routeIs('admin.users.*')])>Users</a>
+        <a href="{{ route('admin.audit') }}" @class(['active' => request()->routeIs('admin.audit')])>Audit log</a>
+        <a href="{{ route('admin.settings') }}" @class(['active' => request()->routeIs('admin.settings*')])>Settings</a>
+        <a href="{{ route('admin.backup') }}" @class(['active' => request()->routeIs('admin.backup*')])>Backup</a>
+      @endif
       <a href="{{ route('home') }}">View site</a>
     </nav>
   </aside>

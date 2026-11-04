@@ -11,8 +11,8 @@ class Paper extends Model
 {
     protected $fillable = [
         'title', 'type', 'year', 'adviser', 'program_id', 'abstract', 'pdf_path',
-        'published', 'full_text', 'title_key', 'status', 'submitted_by', 'adviser_id',
-        'embargo_until', 'access', 'similarity', 'published_at',
+        'published', 'full_text', 'title_key', 'status', 'submitted_by',
+        'embargo_until', 'access', 'similarity', 'published_at', 'call_number', 'copy_status',
     ];
 
     /** Workflow states and the label shown for each. */
@@ -22,7 +22,10 @@ class Paper extends Model
     ];
 
     /** Who may open the full PDF. null on a paper means "use the site default". */
-    public const ACCESS = ['public' => 'Anyone', 'members' => 'Signed-in users', 'private' => 'Admins, adviser and authors only'];
+    public const ACCESS = ['public' => 'Anyone', 'members' => 'Signed-in users', 'private' => 'Library staff and the submitting student only'];
+
+    /** The printed copy in the library. null = no printed copy recorded. */
+    public const COPY_STATUSES = ['available' => 'Available on the shelf', 'borrowed' => 'Borrowed', 'missing' => 'Missing'];
 
     protected function casts(): array
     {
@@ -49,12 +52,6 @@ class Paper extends Model
         return $this->belongsTo(User::class, 'submitted_by');
     }
 
-    /** The faculty account reviewing a submission (the `adviser` column is the printed name). */
-    public function adviserUser()
-    {
-        return $this->belongsTo(User::class, 'adviser_id');
-    }
-
     public function reviews()
     {
         return $this->hasMany(Review::class)->latest()->latest('id');
@@ -70,13 +67,13 @@ class Paper extends Model
         return $u !== null && $this->submitted_by === $u->id;
     }
 
-    /** Admins, the submitter and the assigned adviser. */
+    /** Staff (admins and librarians) and the student who submitted it. */
     public function isInsider(?User $u): bool
     {
-        return $u !== null && ($u->isAdmin() || $this->isOwnedBy($u) || $this->adviser_id === $u->id);
+        return $u !== null && ($u->isStaff() || $this->isOwnedBy($u));
     }
 
-    /** Owner and adviser can see a submission before it is public; admins see everything. */
+    /** The student who submitted it can see a submission before it is public; staff see everything. */
     public function canView(?User $u): bool
     {
         return $this->published || $this->isInsider($u);
@@ -122,6 +119,29 @@ class Paper extends Model
         $day = now()->toDateString();
         DB::table('paper_stats')->insertOrIgnore(['paper_id' => $this->id, 'day' => $day]);
         DB::table('paper_stats')->where(['paper_id' => $this->id, 'day' => $day])->increment($column);
+    }
+
+    /** Papers missing something a complete record should have (the librarian's "Needs attention" list). */
+    public function scopeNeedsAttention(Builder $q): Builder
+    {
+        return $q->where(fn (Builder $w) => $w
+            ->whereNull('papers.pdf_path')
+            ->orWhereNull('papers.abstract')->orWhere('papers.abstract', '')
+            ->orWhereNull('papers.program_id')
+            ->orWhereNull('papers.adviser')->orWhere('papers.adviser', '')
+            ->orWhereDoesntHave('keywords'));
+    }
+
+    /** What is missing, in words: ["PDF", "keywords", ...]. Needs keywords loaded or counted. */
+    public function missingItems(): array
+    {
+        return array_keys(array_filter([
+            'PDF' => ! $this->pdf_path,
+            'abstract' => blank($this->abstract),
+            'keywords' => isset($this->keywords_count) ? ! $this->keywords_count : $this->keywords->isEmpty(),
+            'program' => ! $this->program_id,
+            'adviser' => blank($this->adviser),
+        ]));
     }
 
     public function scopePublished(Builder $q): Builder

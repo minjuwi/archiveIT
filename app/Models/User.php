@@ -5,12 +5,13 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Cache;
 
 class User extends Authenticatable
 {
     use HasFactory, Notifiable;
 
-    public const ROLES = ['student' => 'Student', 'faculty' => 'Faculty', 'admin' => 'Admin'];
+    public const ROLES = ['student' => 'Student', 'librarian' => 'Librarian', 'admin' => 'Admin'];
 
     // `role` is deliberately not fillable: it is only ever set server-side.
     protected $fillable = ['name', 'email', 'password', 'id_number', 'department'];
@@ -18,7 +19,30 @@ class User extends Authenticatable
 
     protected function casts(): array
     {
-        return ['email_verified_at' => 'datetime', 'password' => 'hashed'];
+        return ['email_verified_at' => 'datetime', 'password' => 'hashed', 'must_change_password' => 'boolean', 'deactivated_at' => 'datetime'];
+    }
+
+    /** Deactivated by an admin: cannot sign in, and any open session is ended. */
+    public function isDeactivated(): bool
+    {
+        return $this->deactivated_at !== null;
+    }
+
+    /** New papers across all saved searches, for the badge on "My library". Cached briefly: it runs on every page. */
+    public function newSearchMatches(): int
+    {
+        return (int) Cache::remember(self::alertsCacheKey($this->id), 600, fn () => $this->savedSearches()->get()->sum(fn (SavedSearch $s) => $s->newCount()));
+    }
+
+    public static function alertsCacheKey(int $userId): string
+    {
+        return "search-alerts:{$userId}";
+    }
+
+    /** Papers this user opened, newest first (see SiteController::show). */
+    public function recentlyViewed()
+    {
+        return $this->belongsToMany(Paper::class, 'recent_views')->withPivot('viewed_at')->orderByPivot('viewed_at', 'desc');
     }
 
     public function isAdmin(): bool
@@ -26,15 +50,15 @@ class User extends Authenticatable
         return $this->role === 'admin';
     }
 
-    public function isFaculty(): bool
+    public function isLibrarian(): bool
     {
-        return $this->role === 'faculty';
+        return $this->role === 'librarian';
     }
 
-    /** Faculty review their advisees; admins review everything. */
-    public function canReview(): bool
+    /** Admins and librarians look after the paper collection (the admin panel) and review student submissions. Only admins manage users and the audit log. */
+    public function isStaff(): bool
     {
-        return $this->isFaculty() || $this->isAdmin();
+        return $this->isAdmin() || $this->isLibrarian();
     }
 
     public function submissions()

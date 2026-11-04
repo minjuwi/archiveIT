@@ -8,7 +8,7 @@
   <p class="paper-authors">{{ $paper->authors->pluck('name')->join(', ') }}</p>
   <dl class="facts">
     <div><dt>Submitted by</dt><dd>{{ $paper->submitter?->name }}{{ $paper->submitter?->id_number ? " ({$paper->submitter->id_number})" : '' }}</dd></div>
-    <div><dt>Adviser</dt><dd>{{ $paper->adviserUser?->name ?? $paper->adviser }}</dd></div>
+    <div><dt>Adviser</dt><dd>{{ $paper->adviser }}</dd></div>
     <div><dt>First sent</dt><dd>{{ $paper->created_at->format('M j, Y') }}</dd></div>
   </dl>
   @if ($paper->pdf_path)<p><button type="button" class="btn" data-pdf="{{ route('papers.pdf', $paper) }}" data-title="{{ $paper->title }}">Open manuscript</button></p>@endif
@@ -33,9 +33,9 @@
 
   @include('partials.review-history')
 
-  @if ($paper->status === 'approved' && auth()->user()->isAdmin())
+  @if ($paper->status === 'approved' && auth()->user()->isStaff())
     <h2>Publish</h2>
-    <form method="POST" action="{{ route('reviews.publish', $paper) }}">@csrf<p>Approved by the adviser. Publishing makes it visible to everyone.</p><button class="btn btn-gold" type="submit">Publish to repository</button></form>
+    <form method="POST" action="{{ route('reviews.publish', $paper) }}">@csrf<p>Approved. Publishing makes it visible to everyone.</p><button class="btn btn-gold" type="submit">Publish to repository</button></form>
   @endif
   @unless ($paper->published)
     <h2>Your decision</h2>

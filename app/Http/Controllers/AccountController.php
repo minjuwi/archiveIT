@@ -12,7 +12,9 @@ class AccountController extends Controller
 {
     public function passwordForm(Request $request)
     {
-        return view('account.password', ['forced' => (bool) $request->session()->get('must_change_password')]);
+        $reset = (bool) $request->user()->must_change_password; // an admin set a temporary password
+
+        return view('account.password', ['forced' => $reset || $request->session()->get('must_change_password'), 'reset' => $reset]);
     }
 
     public function updatePassword(Request $request)
@@ -27,11 +29,11 @@ class AccountController extends Controller
         ]);
         $user = $request->user();
         // A new remember token signs out "Keep me signed in" on other devices.
-        $user->forceFill(['password' => $data['password'], 'remember_token' => Str::random(60)])->save();
+        $user->forceFill(['password' => $data['password'], 'remember_token' => Str::random(60), 'must_change_password' => false])->save();
         $request->session()->forget('must_change_password');
         AuditLog::record('user.password', $user, "{$user->email} changed their password");
 
-        return redirect()->intended(route($user->isAdmin() ? 'admin.dashboard' : 'home'))
+        return redirect()->intended(route($user->isStaff() ? 'admin.dashboard' : 'home'))
             ->with('status', 'Your password was changed.');
     }
 }

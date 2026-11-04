@@ -11,14 +11,14 @@ use App\Notifications\SubmissionUpdate;
 use App\Services\PaperUpload;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\Notification;
 
-/** Students send their own thesis or capstone in; it becomes public once an adviser approves it and an admin publishes it. */
+/** Students send their own thesis or capstone in; it becomes public once a librarian (or admin) approves and publishes it. */
 class SubmissionController extends Controller
 {
     public function index(Request $r)
     {
-        $papers = $r->user()->submissions()->with(['adviserUser', 'reviews.reviewer', 'authors'])->latest()->get();
+        $papers = $r->user()->submissions()->with(['reviews.reviewer', 'authors'])->latest()->get();
 
         return view('submissions.index', compact('papers'));
     }
@@ -29,7 +29,6 @@ class SubmissionController extends Controller
 
         return view('submissions.form', [
             'paper' => $paper?->load(['authors', 'keywords', 'reviews.reviewer']),
-            'advisers' => User::where('role', 'faculty')->orderBy('name')->get(['id', 'name', 'department']),
             'programs' => Program::orderBy('name')->get(),
         ]);
     }
@@ -41,24 +40,22 @@ class SubmissionController extends Controller
             'type' => 'required|in:thesis,capstone',
             'title' => 'required|string|max:255',
             'authors' => 'required|string',
-            'adviser_id' => ['required', 'integer', Rule::exists('users', 'id')->where('role', 'faculty')],
+            'adviser' => 'required|string|max:255',
             'year' => 'required|integer|between:1900,2100',
             'program_id' => 'nullable|integer|exists:programs,id',
             'abstract' => 'required|string',
             'keywords' => 'nullable|string',
             'pdf' => [$paper ? 'nullable' : 'required', 'file', 'mimes:pdf', 'max:20480'],
             'response' => 'nullable|string|max:5000',
-        ], ['adviser_id.exists' => 'Choose an adviser from the list.', 'pdf.required' => 'Attach your manuscript as a PDF.']);
+        ], ['adviser.required' => 'Enter your adviser\'s name.', 'pdf.required' => 'Attach your manuscript as a PDF.']);
 
-        $adviser = User::find($data['adviser_id']);
-        $attrs = collect($data)->only(['type', 'title', 'year', 'program_id', 'abstract', 'adviser_id'])->all() + [
-            'adviser' => $adviser->name,
+        $attrs = collect($data)->only(['type', 'title', 'year', 'program_id', 'abstract', 'adviser'])->all() + [
             'title_key' => Paper::titleKey($data['title']),
             'status' => 'submitted',
             'published' => false,
         ];
         if ($r->hasFile('pdf')) {
-            $attrs += PaperUpload::attrs($r->file('pdf'), $paper, $attrs);
+            $attrs = array_merge($attrs, PaperUpload::attrs($r->file('pdf'), $paper, $attrs));
         }
         $resubmit = $paper !== null;
 
@@ -73,10 +70,11 @@ class SubmissionController extends Controller
             PaperUpload::checkSimilarity($paper);
         }
         AuditLog::record($resubmit ? 'submission.resubmitted' : 'submission.created', $paper, $paper->title);
-        rescue(fn () => $adviser->notify(new SubmissionUpdate($paper, $resubmit ? 'resubmitted' : 'submitted')));
+        // Tell the library staff (librarians and admins) there is something to review.
+        rescue(fn () => Notification::send(User::whereIn('role', ['librarian', 'admin'])->get(), new SubmissionUpdate($paper, $resubmit ? 'resubmitted' : 'submitted')));
 
         return redirect()->route('submissions.index')->with('status', $resubmit
-            ? 'Your revised paper was sent back to your adviser.'
-            : 'Submitted. Your adviser will see it in their review list.');
+            ? 'Your revised paper was sent back to the library for review.'
+            : 'Submitted. The library will review it before it is published.');
     }
 }

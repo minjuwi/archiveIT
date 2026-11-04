@@ -21,10 +21,9 @@ return [
     'trusted_proxies' => env('TRUSTED_PROXIES'),
     'admin_email' => env('ADMIN_EMAIL', 'admin@archiveit.test'),
     'admin_password' => env('ADMIN_PASSWORD'),
-    // Faculty accounts created by `php artisan db:seed`
-    'teachers' => [
-        ['name' => 'Thesis Teacher', 'department' => 'Thesis', 'email' => env('THESIS_TEACHER_EMAIL', 'thesis@archiveit.test'), 'password' => env('THESIS_TEACHER_PASSWORD')],
-        ['name' => 'Capstone Teacher', 'department' => 'Capstone', 'email' => env('CAPSTONE_TEACHER_EMAIL', 'capstone@archiveit.test'), 'password' => env('CAPSTONE_TEACHER_PASSWORD')],
+    // Library staff who manage the paper collection, created by `php artisan db:seed`
+    'librarians' => [
+        ['name' => 'Librarian', 'department' => 'Library', 'email' => env('LIBRARIAN_EMAIL', 'librarian@archiveit.test'), 'password' => env('LIBRARIAN_PASSWORD')],
     ],
 
     // Image-to-text for the search bar. Pick ONE driver:

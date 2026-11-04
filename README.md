@@ -24,11 +24,10 @@ The seeder creates the admin account `ADMIN_EMAIL` (default admin@archiveit.test
 ## Submissions, reviews and other tools
 
 - After pulling: `composer install` (adds `setasign/fpdi` for PDF watermarks) and `php artisan migrate`.
-- **Faculty accounts:** registration only creates students. An admin sets a user's role to *Faculty* under Admin > Users; students then pick that adviser when they submit.
-- **Workflow:** student submits (My submissions) → adviser approves, asks for revision or declines (Reviews) → admin publishes approved papers from the review page. Status emails are sent with your `MAIL_*` settings.
+- **Librarian accounts:** library staff who look after the collection: they add, edit and publish papers, review student submissions, and manage programs, keywords and authors. Deleting papers, user roles and the audit log stay with admins. `php artisan db:seed` creates `LIBRARIAN_EMAIL` with `LIBRARIAN_PASSWORD`; admins can also make anyone a Librarian under Admin > Users.
+- **Workflow** (when `ARCHIVEIT_SUBMISSIONS=true`): a student submits (My submissions), a librarian or admin approves it, asks for revision or declines it (Admin > Submissions), then publishes approved papers. Status emails use your `MAIL_*` settings.
 - **Saved-search alerts:** run the scheduler (`php artisan schedule:work`, or cron `* * * * * php artisan schedule:run`). Alerts go out daily at 07:00; `php artisan archiveit:search-alerts` sends them now.
 - **PDF watermark:** set `ARCHIVEIT_PDF_WATERMARK=true` to stamp the reader's name and date on each page. PDFs the free FPDI parser cannot read are sent unstamped.
-- **Bulk import:** Admin > Bulk import takes a CSV plus the PDFs. PHP's `max_file_uploads` (default 20) and `post_max_size` limit how many PDFs fit in one upload, so raise them in `php.ini` for big batches.
 - Tests: `php artisan test` (runs on in-memory SQLite).
 
 ## Deploying on Render (free)

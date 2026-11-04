@@ -21,15 +21,18 @@ class DatabaseSeeder extends Seeder
             Program::firstOrCreate(['slug' => Str::slug($name)], ['name' => $name]);
         }
 
-        // 2. Faculty accounts that review thesis and capstone submissions (passwords come from .env)
-        foreach (config('archiveit.teachers') as $t) {
-            if (! $t['password']) {
-                $this->command?->warn("Set the password for {$t['email']} in .env to create that account.");
-                continue;
-            }
-            $u = User::firstOrNew(['email' => $t['email']]);
-            if (! $u->exists) {
-                $u->forceFill(['name' => $t['name'], 'department' => $t['department'], 'role' => 'faculty', 'password' => $t['password']])->save();
+        // 2. Librarians (manage the collection and review submissions).
+        //    Passwords come from .env; existing accounts are never changed.
+        foreach (['librarian' => config('archiveit.librarians', [])] as $role => $accounts) {
+            foreach ($accounts as $t) {
+                if (! $t['password']) {
+                    $this->command?->warn("Set the password for {$t['email']} in .env to create that account.");
+                    continue;
+                }
+                $u = User::firstOrNew(['email' => $t['email']]);
+                if (! $u->exists) {
+                    $u->forceFill(['name' => $t['name'], 'department' => $t['department'], 'role' => $role, 'password' => $t['password']])->save();
+                }
             }
         }
 

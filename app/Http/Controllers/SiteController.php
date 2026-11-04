@@ -11,6 +11,7 @@ use App\Services\PdfWatermark;
 use App\Services\Stats;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -103,6 +104,10 @@ class SiteController extends Controller
         if ($paper->published && ! in_array($paper->id, session('viewed', []))) {
             session()->push('viewed', $paper->id);
             $paper->recordHit('views');
+        }
+        // "Recently viewed" on My library.
+        if ($paper->published && ($user = auth()->user())) {
+            DB::table('recent_views')->upsert([['user_id' => $user->id, 'paper_id' => $paper->id, 'viewed_at' => now()]], ['user_id', 'paper_id'], ['viewed_at']);
         }
 
         return view('paper', [

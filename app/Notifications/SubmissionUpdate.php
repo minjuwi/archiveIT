@@ -6,7 +6,7 @@ use App\Models\Paper;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-/** Emails the student or adviser when a submission moves through review. */
+/** Emails the student, or the library staff, when a submission moves through review. */
 class SubmissionUpdate extends Notification
 {
     public function __construct(public Paper $paper, public string $event, public ?string $comments = null) {}
@@ -19,9 +19,9 @@ class SubmissionUpdate extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         [$subject, $line, $url] = match ($this->event) {
-            'submitted' => ['New submission to review', 'A student submitted a paper for your review.', route('reviews.show', $this->paper)],
-            'resubmitted' => ['Revised submission to review', 'A student sent a revised version of a paper you are reviewing.', route('reviews.show', $this->paper)],
-            'revision' => ['Revision requested', 'Your adviser asked for changes to your submission.', route('submissions.edit', $this->paper)],
+            'submitted' => ['New submission to review', 'A student submitted a paper for review.', route('reviews.show', $this->paper)],
+            'resubmitted' => ['Revised submission to review', 'A student sent a revised version of a paper that is being reviewed.', route('reviews.show', $this->paper)],
+            'revision' => ['Revision requested', 'The library asked for changes to your submission.', route('submissions.edit', $this->paper)],
             'approved' => ['Submission approved', 'Your submission was approved and is waiting to be published.', route('submissions.index')],
             'declined' => ['Submission declined', 'Your submission was declined.', route('submissions.index')],
             'published' => ['Your paper is now public', 'Your paper was published in the repository.', route('papers.show', $this->paper)],

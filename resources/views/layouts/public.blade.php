@@ -24,10 +24,10 @@
       <nav class="nav" id="main-nav" aria-label="Main">
         <a href="{{ route('browse.authors') }}">Authors</a>
         @auth
-          <a href="{{ route('library.index') }}">My library</a>
+          @php($newMatches = auth()->user()->newSearchMatches())
+          <a href="{{ route('library.index') }}">My library @if ($newMatches)<span class="nav-badge" title="{{ $newMatches }} new {{ Str::plural('paper', $newMatches) }} match your saved searches">{{ $newMatches }}</span>@endif</a>
           @if (config('archiveit.submissions'))
             @if (auth()->user()->role === 'student')<a href="{{ route('submissions.index') }}">My submissions</a>@endif
-            @if (auth()->user()->canReview())<a href="{{ route('reviews.index') }}">Reviews</a>@endif
           @endif
         @endauth
         @php($programs = \App\Models\Program::orderBy('name')->get())
@@ -62,7 +62,7 @@
         </div>
         @endif
         @auth
-          @if (auth()->user()->isAdmin())<a href="{{ route('admin.papers.index') }}">Admin</a>@endif
+          @if (auth()->user()->isStaff())<a href="{{ route('admin.dashboard') }}">{{ auth()->user()->isAdmin() ? 'Admin' : 'Manage papers' }}</a>@endif
           <a href="{{ route('account.password') }}">Change password</a>
           <form method="POST" action="{{ route('logout') }}">@csrf<button type="submit" class="menu-btn">Sign out</button></form>
         @else

@@ -7,16 +7,21 @@
     <input id="q" type="search" name="q" value="{{ $term }}" placeholder="Search titles">
     <button class="btn btn-ghost" type="submit">Search</button>
   </form>
-  <a class="btn" href="{{ route('admin.papers.create') }}">Add paper</a>
+  <div class="admin-top-actions">
+    <a class="btn btn-ghost" href="{{ route('admin.papers.report') }}" title="Every paper as a spreadsheet (opens in Excel)">Download report (CSV)</a>
+    <a class="btn" href="{{ route('admin.papers.create') }}">Add paper</a>
+  </div>
 </div>
 @if ($term)<p class="muted small">Showing results for “{{ $term }}”. <a href="{{ route('admin.papers.index') }}">Clear search</a></p>@endif
+@if ($attention)<p class="notice">Showing papers that <strong>need attention</strong>: missing a PDF, abstract, keywords, program or adviser. <a href="{{ route('admin.papers.index') }}">Show all papers</a></p>@endif
 @if ($papers->isNotEmpty())
   <div class="table-wrap"><table>
     <thead><tr><th>Title</th><th>Type</th><th>Year</th><th>Status</th><th>Views</th><th>Downloads</th><th><span class="sr-only">Actions</span></th></tr></thead>
     <tbody>
     @foreach ($papers as $paper)
       <tr>
-        <td><a href="{{ route('papers.show', $paper) }}">{{ $paper->title }}</a><div class="muted small">{{ $paper->authors->pluck('name')->join(', ') }}</div></td>
+        <td><a href="{{ route('papers.show', $paper) }}">{{ $paper->title }}</a><div class="muted small">{{ $paper->authors->pluck('name')->join(', ') }}</div>
+          @if ($missing = $paper->missingItems())<div class="small missing-items">Missing: {{ implode(', ', $missing) }}</div>@endif</td>
         <td>{{ $paper->type_label }}</td>
         <td>{{ $paper->year }}</td>
         <td>@include('partials.status-tag')@if ($paper->underEmbargo())<div class="muted small">Embargo to {{ $paper->embargo_until->format('M j, Y') }}</div>@endif</td>
@@ -24,7 +29,7 @@
         <td>{{ number_format($paper->downloads) }}</td>
         <td class="row-actions">
           <a href="{{ route('admin.papers.edit', $paper) }}">Edit</a>
-          <form method="POST" action="{{ route('admin.papers.destroy', $paper) }}" onsubmit="return confirm('Delete this paper? This cannot be undone.')">@csrf @method('DELETE')<button class="linkbtn" type="submit">Delete</button></form>
+          @if (auth()->user()->isAdmin())<form method="POST" action="{{ route('admin.papers.destroy', $paper) }}" onsubmit="return confirm('Delete this paper? This cannot be undone.')">@csrf @method('DELETE')<button class="linkbtn" type="submit">Delete</button></form>@endif
         </td>
       </tr>
     @endforeach

@@ -10,7 +10,7 @@ class RequirePasswordChange
 {
     public function handle(Request $request, Closure $next)
     {
-        if ($request->user() && $request->session()->get('must_change_password')
+        if ($request->user() && ($request->session()->get('must_change_password') || $request->user()->must_change_password)
             && ! $request->routeIs('account.password', 'account.password.update', 'logout')) {
             return $request->expectsJson()
                 ? response()->json(['ok' => false, 'message' => 'Change your password first.'], 403)
