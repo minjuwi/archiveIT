@@ -28,16 +28,4 @@
   @foreach ($trending as $paper) @include('partials.paper-card') @endforeach
 </section>
 @endif
-
-<section class="wrap section">
-  <div class="section-head">
-    <div><h2>Authors with the most papers</h2><p class="muted">Students and researchers with the most published work in the repository.</p></div>
-    <a class="link" href="{{ route('browse.authors') }}">Browse all authors</a>
-  </div>
-  @if ($topAuthors->isNotEmpty())
-    @include('partials.author-list', ['authors' => $topAuthors])
-  @else
-    @include('partials.empty', ['title' => 'No authors yet', 'body' => 'Authors are listed once their papers are published.'])
-  @endif
-</section>
 @endsection

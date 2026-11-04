@@ -26,7 +26,7 @@ class SiteController extends Controller
                 ->joinSub(Stats::recent(30), 's', 's.paper_id', '=', 'papers.id')
                 ->with(['authors', 'program'])->withCount('citedBy')->orderByDesc('s.hits')->limit(4)->get(),
             'popular' => Keyword::whereHas('papers', $pub)->withCount(['papers' => $pub])->orderByDesc('papers_count')->orderBy('name')->limit(5)->get(),
-            'topAuthors' => Author::whereHas('papers', $pub)->withCount(['papers' => $pub])->orderByDesc('papers_count')->orderBy('name')->limit(6)->get(),
+            // No "authors with the most papers": each student writes one thesis or capstone project, so a ranking means nothing.
         ]);
     }
 
