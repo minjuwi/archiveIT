@@ -403,3 +403,8 @@ tr.is-deactivated td { color: var(--muted); background: #faf7f3; }
 .missing-items { color: #7a5300; }
 .stat-attention b { color: #7a5300; }
 .duplicate-warning p { margin: .3rem 0; }
+
+/* Check a title (/check-title) */
+.title-check { max-width: 760px; margin: 0 0 1.5rem; }
+.title-check-group { font-size: 1.2rem; margin: 1.75rem 0 0; }
+.title-check-note { max-width: 78ch; margin-top: 1.25rem; }
