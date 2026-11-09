@@ -6,7 +6,7 @@
     <img src="{{ asset('images/archiveit-logo-cropped.png') }}" alt="ArchiveIT Thesis &amp; Capstone Repository">
     <h2>Sto. Tomas Campus</h2>
     <p class="auth-sub">Digital Archive of Undergraduate Research</p>
-    <p>{{ config('archiveit.submissions') ? 'Submit your thesis or capstone project to' : 'Search and read the thesis and capstone projects of' }} {{ config('archiveit.campus') }}, all in one place.</p>
+    <p>Search and read the thesis and capstone projects of {{ config('archiveit.campus') }}, all in one place.</p>
   </div>
   <form class="signin" method="POST" action="{{ url()->current() }}" novalidate>
     @csrf

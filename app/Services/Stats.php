@@ -43,9 +43,6 @@ class Stats
 
         return [
             'published' => (int) ($byStatus['published'] ?? 0),
-            'pending' => (int) ($byStatus['submitted'] ?? 0),
-            'approved' => (int) ($byStatus['approved'] ?? 0),
-            'revision' => (int) ($byStatus['revision'] ?? 0),
             'drafts' => (int) ($byStatus['draft'] ?? 0),
             'views' => (int) Paper::sum('views'),
             'downloads' => (int) Paper::sum('downloads'),

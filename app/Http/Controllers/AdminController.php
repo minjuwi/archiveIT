@@ -96,7 +96,7 @@ class AdminController extends Controller
             $attrs['status'] = 'published';
             $attrs['published_at'] = $paper?->published_at ?? now();
         } elseif (! $paper || $paper->status === 'published') {
-            $attrs['status'] = $paper?->submitted_by ? 'approved' : 'draft';
+            $attrs['status'] = 'draft';
         }
         if ($request->hasFile('pdf')) {
             // array_merge, not +=: the PDF's abstract must replace an empty one (PaperUpload never returns one when it was typed)

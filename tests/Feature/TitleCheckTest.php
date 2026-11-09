@@ -75,9 +75,9 @@ class TitleCheckTest extends TestCase
         $this->assertSame([], TitleCheck::matches('A Study of the Use of'));
     }
 
-    public function test_drafts_and_submissions_are_never_shown(): void
+    public function test_unpublished_papers_are_never_shown(): void
     {
-        $draft = $this->paper(['title' => 'Mobile Attendance Monitoring System', 'published' => false, 'status' => 'submitted'], 'Cruz, Ana', 'attendance');
+        $draft = $this->paper(['title' => 'Mobile Attendance Monitoring System', 'published' => false, 'status' => 'draft'], 'Cruz, Ana', 'attendance');
 
         $this->assertSame([], TitleCheck::matches('Mobile Attendance Monitoring System'));
         $this->check('Mobile Attendance Monitoring System')->assertDontSee(route('papers.show', $draft));

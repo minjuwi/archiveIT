@@ -15,18 +15,16 @@ DB_SSLMODE=require
 ```
 3. PDFs: either keep the default local disk (`php artisan storage:link` is not needed, files are served through the app), or use a Supabase Storage bucket through its S3 API:
 `composer require league/flysystem-aws-s3-v3 "^3.0"` and set `FILESYSTEM_DISK=s3`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` (Storage > S3 Connection), `AWS_DEFAULT_REGION`, `AWS_BUCKET`, `AWS_ENDPOINT=https://YOUR_PROJECT_REF.supabase.co/storage/v1/s3`, `AWS_USE_PATH_STYLE_ENDPOINT=true`.
-4. In `bootstrap/app.php` add inside `->withMiddleware(function (Middleware $middleware) { ... })`:
-`$middleware->alias(['role' => \App\Http\Middleware\RoleMiddleware::class]);`
-5. Set `ADMIN_PASSWORD` in `.env` (at least 8 characters, with letters and numbers), then `php artisan migrate --seed` and `php artisan serve`.
+4. Set `ADMIN_PASSWORD` in `.env` (at least 8 characters, with letters and numbers), then `php artisan migrate --seed` and `php artisan serve`.
 
 The seeder creates the admin account `ADMIN_EMAIL` (default admin@archiveit.test) with `ADMIN_PASSWORD`; there is no default password. To change it later, edit `ADMIN_PASSWORD` and run `php artisan archiveit:admin-password`. Students register themselves; everyone can change their password under **Change password** in the top menu.
 
-## Submissions, reviews and other tools
+## Librarians and other tools
 
 - After pulling: `composer install` (adds `setasign/fpdi` for PDF watermarks) and `php artisan migrate`.
 - **Librarian accounts:** library staff who look after the collection: they add, edit and publish papers and manage programs, keywords and authors. Deleting papers, user roles and the audit log stay with admins. `php artisan db:seed` creates `LIBRARIAN_EMAIL` with `LIBRARIAN_PASSWORD`; admins can also make anyone a Librarian under Admin > Users.
 - **Accounts** sign in with their email address; registering asks for name, email, program and password (no student ID number).
-- **Student submissions are off.** Only `ARCHIVEIT_SUBMISSIONS=true` in the server's `.env` turns them on (Admin > Settings has no switch for them). Then a student submits (My submissions), a librarian or admin approves it, asks for revision or declines it (Admin > Submissions), then publishes approved papers. Status emails use your `MAIL_*` settings.
+- **Papers are added by library staff** (Admin > Papers). Students do not submit papers; the earlier submission and review pages were removed. Their old database table (`paper_reviews`) and the `submitted_by` column on papers are kept but no longer used.
 - **Saved-search alerts:** run the scheduler (`php artisan schedule:work`, or cron `* * * * * php artisan schedule:run`). Alerts go out daily at 07:00; `php artisan archiveit:search-alerts` sends them now.
 - **PDF watermark:** set `ARCHIVEIT_PDF_WATERMARK=true` to stamp the reader's name and date on each page. PDFs the free FPDI parser cannot read are sent unstamped.
 - Tests: `php artisan test` (runs on in-memory SQLite).

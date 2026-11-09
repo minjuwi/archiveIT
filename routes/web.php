@@ -9,10 +9,8 @@ use App\Http\Controllers\CronController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ImageSearchController;
 use App\Http\Controllers\LibraryController;
-use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\SavedSearchController;
 use App\Http\Controllers\SiteController;
-use App\Http\Controllers\SubmissionController;
 use App\Http\Controllers\SystemController;
 use App\Http\Controllers\TaxonomyController;
 use App\Http\Controllers\TitleCheckController;
@@ -74,21 +72,6 @@ Route::middleware('auth')->group(function () {
         Route::get('/saved-searches/{search}/open', 'open')->name('saved-searches.open');
         Route::patch('/saved-searches/{search}', 'toggle')->name('saved-searches.toggle');
         Route::delete('/saved-searches/{search}', 'destroy')->name('saved-searches.destroy');
-    });
-
-    // Both groups below are switched off by ARCHIVEIT_SUBMISSIONS=false (they answer 404).
-    Route::middleware(['submissions', 'role:student'])->controller(SubmissionController::class)->group(function () {
-        Route::get('/submissions', 'index')->name('submissions.index');
-        Route::get('/submissions/new', 'form')->name('submissions.create');
-        Route::post('/submissions', 'save')->middleware('throttle:10,1')->name('submissions.store');
-        Route::get('/submissions/{paper}/edit', 'form')->whereNumber('paper')->name('submissions.edit');
-        Route::put('/submissions/{paper}', 'save')->whereNumber('paper')->middleware('throttle:10,1')->name('submissions.update');
-    });
-    Route::middleware(['submissions', EnsureStaff::class])->controller(ReviewController::class)->group(function () {
-        Route::get('/reviews', 'index')->name('reviews.index');
-        Route::get('/reviews/{paper}', 'show')->whereNumber('paper')->name('reviews.show');
-        Route::post('/reviews/{paper}/decide', 'decide')->whereNumber('paper')->name('reviews.decide');
-        Route::post('/reviews/{paper}/publish', 'publish')->whereNumber('paper')->name('reviews.publish');
     });
 });
 

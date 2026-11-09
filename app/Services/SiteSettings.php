@@ -7,7 +7,6 @@ use Illuminate\Support\Facades\DB;
 /**
  * Switches an admin can flip on Admin > Settings. Each one overrides a config value;
  * the .env value is the default until the admin saves a choice.
- * Student submissions are deliberately not here: they stay off unless the server's .env turns them on.
  */
 class SiteSettings
 {

@@ -6,7 +6,7 @@ use App\Models\Paper;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
-/** Stores a paper's PDF and pulls its text, for the admin form and student submissions. */
+/** Stores a paper's PDF and pulls its text, for the admin paper form. */
 class PaperUpload
 {
     /**

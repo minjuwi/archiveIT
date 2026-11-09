@@ -3,12 +3,7 @@
 @section('content')
 <div class="stat-grid">
   <a class="stat" href="{{ route('admin.papers.index') }}"><b>{{ number_format($totals['published']) }}</b><span>Published papers</span></a>
-  @if (config('archiveit.submissions'))
-    <a class="stat" href="{{ route('reviews.index', ['filter' => 'pending']) }}"><b>{{ number_format($totals['pending']) }}</b><span>Waiting for review</span></a>
-    <a class="stat" href="{{ route('reviews.index', ['filter' => 'approved']) }}"><b>{{ number_format($totals['approved']) }}</b><span>Approved, ready to publish</span></a>
-  @else
-    <a class="stat" href="{{ route('admin.papers.index') }}"><b>{{ number_format($totals['drafts']) }}</b><span>Drafts (not public yet)</span></a>
-  @endif
+  <a class="stat" href="{{ route('admin.papers.index') }}"><b>{{ number_format($totals['drafts']) }}</b><span>Drafts (not public yet)</span></a>
   <div class="stat"><b>{{ number_format($totals['views']) }}</b><span>Page views, all time</span></div>
   <div class="stat"><b>{{ number_format($totals['downloads']) }}</b><span>PDF opens, all time</span></div>
   <a @class(['stat', 'stat-attention' => $attentionCount > 0]) href="{{ route('admin.papers.index', ['attention' => 1]) }}"><b>{{ number_format($attentionCount) }}</b><span>Need attention</span></a>

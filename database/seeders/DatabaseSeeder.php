@@ -21,7 +21,7 @@ class DatabaseSeeder extends Seeder
             Program::firstOrCreate(['slug' => Str::slug($name)], ['name' => $name]);
         }
 
-        // 2. Librarians (manage the collection and review submissions).
+        // 2. Librarians (manage the collection).
         //    Passwords come from .env; existing accounts are never changed.
         foreach (['librarian' => config('archiveit.librarians', [])] as $role => $accounts) {
             foreach ($accounts as $t) {

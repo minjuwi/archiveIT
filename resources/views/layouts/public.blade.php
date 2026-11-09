@@ -17,19 +17,14 @@
 <div class="public-site">
   <header class="topbar">
     <div class="wrap topbar-inner">
-      <a class="brand" href="{{ route('home') }}" aria-label="ArchiveIT home">@include('partials.campus-logo')ArchiveIT</a>
+      <div class="brand-wrap">
+        <a class="brand" href="{{ route('home') }}" aria-label="ArchiveIT home">@include('partials.campus-logo')ArchiveIT</a>
+        @include('partials.role-badge')
+      </div>
       <button type="button" class="nav-toggle" aria-label="Menu" aria-expanded="false" aria-controls="main-nav">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 6h18v2H3V6Zm0 5h18v2H3v-2Zm0 5h18v2H3v-2Z"/></svg>
       </button>
       <nav class="nav" id="main-nav" aria-label="Main">
-        <a href="{{ route('browse.authors') }}">Authors</a>
-        @auth
-          @php($newMatches = auth()->user()->newSearchMatches())
-          <a href="{{ route('library.index') }}">My library @if ($newMatches)<span class="nav-badge" title="{{ $newMatches }} new {{ Str::plural('paper', $newMatches) }} match your saved searches">{{ $newMatches }}</span>@endif</a>
-          @if (config('archiveit.submissions'))
-            @if (auth()->user()->role === 'student')<a href="{{ route('submissions.index') }}">My submissions</a>@endif
-          @endif
-        @endauth
         @php($programs = \App\Models\Program::orderBy('name')->get())
         @php($onAuthPage = request()->routeIs('login', 'admin.login', 'register'))
         @if ($onAuthPage)
@@ -61,13 +56,16 @@
           </div>
         </div>
         @endif
+        <a href="{{ route('browse.authors') }}">Authors</a>
         @auth
-          @if (auth()->user()->isStaff())<a href="{{ route('admin.dashboard') }}">{{ auth()->user()->isAdmin() ? 'Admin' : 'Manage papers' }}</a>@endif
-          <a href="{{ route('account.password') }}">Change password</a>
-          <form method="POST" action="{{ route('logout') }}">@csrf<button type="submit" class="menu-btn">Sign out</button></form>
+          @php($newMatches = auth()->user()->newSearchMatches())
+          <a href="{{ route('library.index') }}">My library @if ($newMatches)<span class="nav-badge" title="{{ $newMatches }} new {{ Str::plural('paper', $newMatches) }} match your saved searches">{{ $newMatches }}</span>@endif</a>
+          {{-- Staff get an outlined button to the admin panel; Change password and Sign out are in the account menu. --}}
+          @if (auth()->user()->isStaff())<a class="nav-btn" href="{{ route('admin.dashboard') }}">{{ auth()->user()->isAdmin() ? 'Admin' : 'Manage papers' }}</a>@endif
+          @include('partials.account-menu')
         @else
-          @unless (request()->routeIs('login', 'admin.login', 'register'))
-            <a href="{{ route('login') }}">Sign in</a>
+          @unless ($onAuthPage)
+            <a class="nav-btn nav-btn-gold" href="{{ route('login') }}">Sign in</a>
           @endunless
         @endauth
       </nav>
@@ -87,20 +85,7 @@
     </div>
   </footer>
 </div>
-<script>
-(function () {
-  var menu = document.getElementById('browse');
-  if (!menu) return;
-  var btn = menu.querySelector('.menu-btn');
-  function set(o) { menu.classList.toggle('is-open', o); btn.setAttribute('aria-expanded', o ? 'true' : 'false'); }
-  // Mouse: hover shows the menu and a click goes to the landing page. Touch: a tap opens the menu instead.
-  btn.addEventListener('click', function (e) {
-    if (window.matchMedia('(hover: none)').matches) { e.preventDefault(); set(!menu.classList.contains('is-open')); }
-  });
-  document.addEventListener('pointerdown', function (e) { if (!menu.contains(e.target)) set(false); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') set(false); });
-})();
-</script>
+@include('partials.menu-script')
 <dialog id="pdf-viewer" class="pdf-viewer" aria-label="PDF viewer">
   <header>
     <strong id="pdf-title">PDF</strong>

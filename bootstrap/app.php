@@ -14,11 +14,6 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // Needed by the role:student routes
-        $middleware->alias([
-            'role' => \App\Http\Middleware\RoleMiddleware::class,
-            'submissions' => \App\Http\Middleware\EnsureSubmissionsEnabled::class,
-        ]);
         $middleware->append(\App\Http\Middleware\SecurityHeaders::class);        // every response, including 404s
         $middleware->web(prepend: [\App\Http\Middleware\ApplySiteSettings::class]); // admin Settings page, before anything reads them
         $middleware->web(append: [\App\Http\Middleware\EnsureAccountActive::class, \App\Http\Middleware\RequirePasswordChange::class]);

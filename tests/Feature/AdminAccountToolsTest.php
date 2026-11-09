@@ -97,20 +97,6 @@ class AdminAccountToolsTest extends TestCase
         $this->actingAs($this->user('librarian'))->get('/admin/settings')->assertForbidden();
     }
 
-    public function test_student_submissions_cannot_be_switched_on_from_settings(): void
-    {
-        config(['archiveit.submissions' => false]);
-        $admin = $this->user('admin');
-        $this->actingAs($admin)->get('/admin/settings')->assertOk()->assertDontSee('Student submissions');
-        $this->actingAs($admin)->put('/admin/settings', ['submissions' => '1'])->assertRedirect();
-        $this->assertFalse(DB::table('settings')->where('key', 'submissions')->exists());
-
-        DB::table('settings')->insert(['key' => 'submissions', 'value' => '1', 'created_at' => now(), 'updated_at' => now()]); // even one saved earlier is ignored
-        $this->flushSession();
-        $this->actingAs($this->user('student'))->get('/submissions')->assertNotFound();
-        $this->actingAs($this->user('student'))->get('/')->assertDontSee('My submissions');
-    }
-
     public function test_backup_downloads_every_table_without_passwords(): void
     {
         $this->paper();

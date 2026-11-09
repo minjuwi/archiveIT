@@ -4,9 +4,6 @@ return [
     'campus' => 'Pampanga State University – Sto. Tomas Campus',
     // Logo beside "ArchiveIT" in the top bar, relative to public/. Unset = public/images/campus-logo.(svg|png|webp|jpg).
     'campus_logo' => env('ARCHIVEIT_CAMPUS_LOGO'),
-    // Student submissions + librarian review (My submissions, Admin > Submissions). Off: staff add papers themselves.
-    // Only this .env value turns them on; Admin > Settings has no switch for them.
-    'submissions' => (bool) env('ARCHIVEIT_SUBMISSIONS', false),
     // Full PDFs need an account (abstracts stay public). Set ARCHIVEIT_PDF_REQUIRES_LOGIN=false to open them to everyone.
     'pdf_requires_login' => env('ARCHIVEIT_PDF_REQUIRES_LOGIN', true),
     // 'local' keeps PDFs private on this server; 'supabase' keeps them in a private Supabase Storage bucket

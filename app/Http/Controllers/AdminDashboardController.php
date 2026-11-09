@@ -36,7 +36,7 @@ class AdminDashboardController extends Controller
         return view('admin.audit', [
             'logs' => $logs,
             'action' => $action,
-            'groups' => ['paper' => 'Papers', 'submission' => 'Submissions', 'review' => 'Reviews', 'program' => 'Programs', 'keyword' => 'Keywords', 'author' => 'Authors', 'user' => 'Users'],
+            'groups' => ['paper' => 'Papers', 'program' => 'Programs', 'keyword' => 'Keywords', 'author' => 'Authors', 'user' => 'Users'],
         ]);
     }
 }

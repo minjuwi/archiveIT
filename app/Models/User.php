@@ -22,6 +22,12 @@ class User extends Authenticatable
         return ['email_verified_at' => 'datetime', 'password' => 'hashed', 'must_change_password' => 'boolean', 'deactivated_at' => 'datetime'];
     }
 
+    /** "Ana Santos" -> "Ana" ("Santos, Ana" -> "Santos"): the account button in the top bar. */
+    public function getFirstNameAttribute(): string
+    {
+        return preg_split('/[\s,]+/u', trim((string) $this->name), -1, PREG_SPLIT_NO_EMPTY)[0] ?? 'Account';
+    }
+
     /** Deactivated by an admin: cannot sign in, and any open session is ended. */
     public function isDeactivated(): bool
     {
@@ -55,15 +61,10 @@ class User extends Authenticatable
         return $this->role === 'librarian';
     }
 
-    /** Admins and librarians look after the paper collection (the admin panel) and review student submissions. Only admins manage users and the audit log. */
+    /** Admins and librarians look after the paper collection (the admin panel). Only admins manage users and the audit log. */
     public function isStaff(): bool
     {
         return $this->isAdmin() || $this->isLibrarian();
-    }
-
-    public function submissions()
-    {
-        return $this->hasMany(Paper::class, 'submitted_by');
     }
 
     public function folders()

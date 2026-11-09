@@ -11,18 +11,18 @@ class Paper extends Model
 {
     protected $fillable = [
         'title', 'type', 'year', 'adviser', 'program_id', 'abstract', 'pdf_path',
-        'published', 'full_text', 'title_key', 'status', 'submitted_by',
+        'published', 'full_text', 'title_key', 'status',
         'embargo_until', 'access', 'similarity', 'published_at', 'call_number', 'copy_status',
     ];
 
-    /** Workflow states and the label shown for each. */
-    public const STATUSES = [
-        'draft' => 'Draft', 'submitted' => 'Awaiting review', 'revision' => 'Needs revision',
-        'approved' => 'Approved', 'declined' => 'Declined', 'published' => 'Published',
-    ];
+    /**
+     * Paper states and the label shown for each. Papers left from the removed student-submission
+     * workflow may still say "submitted", "approved"...; those show as the plain word.
+     */
+    public const STATUSES = ['draft' => 'Draft', 'published' => 'Published'];
 
     /** Who may open the full PDF. null on a paper means "use the site default". */
-    public const ACCESS = ['public' => 'Anyone', 'members' => 'Signed-in users', 'private' => 'Library staff and the submitting student only'];
+    public const ACCESS = ['public' => 'Anyone', 'members' => 'Signed-in users', 'private' => 'Library staff only'];
 
     /** The printed copy in the library. null = no printed copy recorded. */
     public const COPY_STATUSES = ['available' => 'Available on the shelf', 'borrowed' => 'Borrowed', 'missing' => 'Missing'];
@@ -47,42 +47,21 @@ class Paper extends Model
         return $this->belongsToMany(Keyword::class, 'keyword_paper')->orderBy('keyword_paper.position');
     }
 
-    public function submitter()
-    {
-        return $this->belongsTo(User::class, 'submitted_by');
-    }
-
-    public function reviews()
-    {
-        return $this->hasMany(Review::class)->latest()->latest('id');
-    }
-
     public function getStatusLabelAttribute(): string
     {
         return self::STATUSES[$this->status] ?? ucfirst((string) $this->status);
     }
 
-    public function isOwnedBy(?User $u): bool
-    {
-        return $u !== null && $this->submitted_by === $u->id;
-    }
-
-    /** Staff (admins and librarians) and the student who submitted it. */
+    /** Library staff (admins and librarians): they see unpublished papers and open every PDF. */
     public function isInsider(?User $u): bool
     {
-        return $u !== null && ($u->isStaff() || $this->isOwnedBy($u));
+        return $u !== null && $u->isStaff();
     }
 
-    /** The student who submitted it can see a submission before it is public; staff see everything. */
+    /** Published papers are public; unpublished ones only library staff can see. */
     public function canView(?User $u): bool
     {
         return $this->published || $this->isInsider($u);
-    }
-
-    /** Students can change their own submission until it is approved. */
-    public function editableBy(?User $u): bool
-    {
-        return $this->isOwnedBy($u) && in_array($this->status, ['submitted', 'revision', 'declined'], true);
     }
 
     public function effectiveAccess(): string

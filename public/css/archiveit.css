@@ -408,3 +408,43 @@ tr.is-deactivated td { color: var(--muted); background: #faf7f3; }
 .title-check { max-width: 760px; margin: 0 0 1.5rem; }
 .title-check-group { font-size: 1.2rem; margin: 1.75rem 0 0; }
 .title-check-note { max-width: 78ch; margin-top: 1.25rem; }
+
+/* Role label at the top for signed-in accounts (partials/role-badge) */
+.brand-wrap { display: flex; align-items: center; gap: .75rem; min-width: 0; }
+.role-badge { display: inline-block; padding: .15rem .6rem; border: 1px solid transparent; border-radius: 99px; font: 700 .72rem/1.4 var(--sans); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; cursor: default; }
+.role-student { background: var(--gold); color: var(--maroon-deep); }
+.role-librarian { background: var(--white); color: var(--maroon-deep); }
+.role-admin { background: var(--dark); border-color: var(--gold); color: var(--gold); }
+.admin-who { color: var(--white); font-weight: 500; }
+@media (max-width: 720px) { .admin-top { flex-wrap: wrap; row-gap: .5rem; } .admin-top-actions { flex-wrap: wrap; } }
+
+/* Top bar: plain links get a gold underline on hover; the staff button and Sign in are outlined; account actions sit in one menu (partials/account-menu) */
+.nav > a:not(.nav-btn):hover, .nav .menu-btn:hover { color: var(--white); text-decoration: underline; text-decoration-color: var(--gold); text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.nav > a.nav-btn { padding: .35rem .85rem; border: 1px solid rgba(255, 255, 255, .55); border-radius: 4px; }
+.nav > a.nav-btn:hover { border-color: var(--gold); color: var(--gold); }
+.nav > a.nav-btn-gold { border-color: var(--gold); color: var(--gold); }
+.nav > a.nav-btn-gold:hover { background: var(--gold); color: var(--maroon-deep); }
+.account-menu .menu-btn span:not(.caret) { margin-left: 0; transition: none; }
+.menu.account-menu.is-open .menu-btn span:not(.caret) { transform: none; }
+.account-name { display: inline-block; max-width: 10rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+.account-panel { width: 250px; grid-template-columns: 1fr; gap: .1rem; padding: .75rem 1rem; z-index: 20; }
+.account-who { display: grid; gap: .1rem; margin: 0 0 .4rem; padding-bottom: .6rem; border-bottom: 1px solid var(--line); font-size: .9rem; line-height: 1.35; overflow-wrap: anywhere; }
+.account-who span { color: var(--muted); font-size: .82rem; }
+.account-panel form { margin: 0; }
+.account-panel a, .account-panel form button { display: block; width: 100%; padding: .35rem 0; border: 0; background: none; color: var(--ink); font: 500 .95rem var(--sans); text-align: left; text-decoration: none; cursor: pointer; }
+.account-panel a:hover, .account-panel form button:hover { color: var(--maroon); text-decoration: underline; }
+@media (hover: hover) { .account-menu:hover .menu-panel { display: grid; } }
+.admin-top-actions { margin-left: auto; }
+.admin-account-btn { display: inline-flex; align-items: center; gap: .5rem; padding: .3rem .7rem; border: 1px solid rgba(255, 255, 255, .5); border-radius: 4px; font-size: .95rem; }
+.admin-account-btn:hover { border-color: var(--gold); color: var(--white); }
+.admin-account-btn .role-badge { cursor: inherit; }
+@media (max-width: 720px) {
+  /* Phones: on the site the account items sit at the bottom of the ☰ list, always open */
+  .nav .account-menu > .menu-btn { display: none; }
+  .nav .account-menu .menu-panel { display: grid; position: static; width: auto; margin: 0; padding: .75rem 0 0; border: 0; border-top: 1px solid rgba(255, 255, 255, .18); background: none; color: var(--white); box-shadow: none; }
+  .nav .account-menu .account-who { border-bottom-color: rgba(255, 255, 255, .18); }
+  .nav .account-menu .account-who span { color: rgba(255, 255, 255, .75); }
+  .nav .account-menu .menu-panel a, .nav .account-menu .menu-panel form button { min-height: 44px; color: var(--white); }
+  .nav > a.nav-btn { border-width: 1px 0 0; border-color: rgba(255, 255, 255, .18); border-radius: 0; padding: .75rem 0; color: var(--gold); }
+  .admin-top .account-panel, .admin-top .menu.is-open .account-panel { width: min(280px, calc(100vw - 2rem)); }
+}

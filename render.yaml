@@ -70,8 +70,6 @@ services:
         sync: false # copy ADMIN_PASSWORD from your .env
       - key: ARCHIVEIT_PDF_REQUIRES_LOGIN
         value: "true"
-      - key: ARCHIVEIT_SUBMISSIONS
-        value: "false"
       # Daily alert emails (.github/workflows/search-alerts.yml): copy this generated value into
       # the GitHub repository secret ARCHIVEIT_CRON_SECRET
       - key: CRON_SECRET

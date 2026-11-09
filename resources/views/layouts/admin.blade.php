@@ -18,7 +18,6 @@
     <nav aria-label="Admin">
       <a href="{{ route('admin.dashboard') }}" @class(['active' => request()->routeIs('admin.dashboard')])>Dashboard</a>
       <a href="{{ route('admin.papers.index') }}" @class(['active' => request()->routeIs('admin.papers.*')])>Papers</a>
-      @if (config('archiveit.submissions'))<a href="{{ route('reviews.index') }}" @class(['active' => request()->routeIs('reviews.*')])>Submissions</a>@endif
       <a href="{{ route('admin.programs.index') }}" @class(['active' => request()->routeIs('admin.programs.*')])>Programs</a>
       <a href="{{ route('admin.taxonomy.index', 'keywords') }}" @class(['active' => request()->is('admin/keywords*')])>Keywords</a>
       <a href="{{ route('admin.taxonomy.index', 'authors') }}" @class(['active' => request()->is('admin/authors*')])>Authors</a>
@@ -34,10 +33,7 @@
   <div class="admin-main">
     <header class="admin-top">
       <h1>@yield('title')</h1>
-      <div class="admin-top-actions">
-        <a class="btn btn-ghost btn-small" href="{{ route('account.password') }}">Change password</a>
-        <form method="POST" action="{{ route('logout') }}">@csrf<button class="btn btn-ghost btn-small" type="submit">Sign out</button></form>
-      </div>
+      <div class="admin-top-actions">@include('partials.account-menu', ['admin' => true])</div>
     </header>
     <div class="admin-body">
       @if (session('status'))<p class="flash" role="status">{{ session('status') }}</p>@endif
@@ -49,5 +45,6 @@
 // Back after signing out must not bring an admin page back from the browser's memory.
 window.addEventListener('pageshow', function (e) { if (e.persisted) location.reload(); });
 </script>
+@include('partials.menu-script')
 </body>
 </html>
