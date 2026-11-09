@@ -11,8 +11,6 @@
   </dl>
   <p class="muted small">Citation counts come from papers in this repository that cite each paper. Papers are sorted by citations, then year.</p>
   <h2>Papers</h2>
-  @foreach ($papers as $paper)
-    @include('partials.paper-card')
-  @endforeach
+  <div class="paper-grid">@foreach ($papers as $paper) @include('partials.paper-card') @endforeach</div>
 </section>
 @endsection

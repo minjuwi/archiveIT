@@ -42,13 +42,13 @@
       @endif
     </div>
   @endif
-  @forelse ($papers as $paper)
-    @include('partials.paper-card')
-  @empty
+  @if ($papers->isNotEmpty())
+    <div class="paper-grid">@foreach ($papers as $paper) @include('partials.paper-card') @endforeach</div>
+  @else
     @include('partials.empty', $hasQuery || $term
       ? ['title' => 'No matches', 'body' => 'Try a different title, author, adviser, keyword, or a wider year range.']
       : ['title' => 'No papers yet', 'body' => 'Published papers in this category will appear here.'])
-  @endforelse
+  @endif
   @if ($papers->hasPages())
     <nav class="pager" aria-label="Pagination">
       @if ($papers->onFirstPage())<span class="muted">‹ Previous</span>@else<a href="{{ $papers->previousPageUrl() }}" rel="prev">‹ Previous</a>@endif

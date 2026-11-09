@@ -17,7 +17,11 @@
     <div><h2>Latest papers</h2><p class="muted">The most recent theses and capstone projects added to the repository.</p></div>
     <a class="link" href="{{ route('browse.all') }}">Browse all papers</a>
   </div>
-  @forelse ($latest as $paper) @include('partials.paper-card') @empty @include('partials.empty') @endforelse
+  @if ($latest->isNotEmpty())
+    <div class="paper-grid">@foreach ($latest as $paper) @include('partials.paper-card') @endforeach</div>
+  @else
+    @include('partials.empty')
+  @endif
 </section>
 
 @if ($trending->isNotEmpty())
@@ -25,7 +29,7 @@
   <div class="section-head">
     <div><h2>Trending this month</h2><p class="muted">The papers opened most often in the last 30 days.</p></div>
   </div>
-  @foreach ($trending as $paper) @include('partials.paper-card') @endforeach
+  <div class="paper-grid">@foreach ($trending as $paper) @include('partials.paper-card') @endforeach</div>
 </section>
 @endif
 @endsection

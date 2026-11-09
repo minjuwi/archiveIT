@@ -448,3 +448,11 @@ tr.is-deactivated td { color: var(--muted); background: #faf7f3; }
   .nav > a.nav-btn { border-width: 1px 0 0; border-color: rgba(255, 255, 255, .18); border-radius: 0; padding: .75rem 0; color: var(--gold); }
   .admin-top .account-panel, .admin-top .menu.is-open .account-panel { width: min(280px, calc(100vw - 2rem)); }
 }
+
+/* Paper lists in two columns on wider screens (browse, search, home and author pages); phones keep one plain column.
+   Each card keeps its own height (align-items: start) and its buttons sit right under its text,
+   so opening one card's abstract never moves or stretches the card beside it. */
+@media (min-width: 900px) {
+  .paper-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 1.25rem; margin-top: .5rem; }
+  .paper-grid .paper { max-width: none; padding: 1rem 1.15rem; border: 1px solid var(--line); border-radius: 6px; background: var(--white); }
+}

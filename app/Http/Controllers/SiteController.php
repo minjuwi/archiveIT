@@ -30,11 +30,11 @@ class SiteController extends Controller
         ]);
     }
 
-    /** One list page for every browse/search screen. $tools shows the sort + "since" bar. */
+    /** One list page for every browse/search screen. $tools shows the sort + "since" bar. 16 a page: full rows of two. */
     private function list(string $heading, ?string $sub, ?Builder $q = null, array $params = [], bool $tools = false)
     {
         $q = PaperSearch::apply(($q ?? Paper::query())->published(), $params);
-        $papers = PaperSearch::sort($q, $params)->with(['authors', 'program'])->withCount('citedBy')->paginate(15)->withQueryString();
+        $papers = PaperSearch::sort($q, $params)->with(['authors', 'program'])->withCount('citedBy')->paginate(16)->withQueryString();
 
         return view('browse', ['heading' => $heading, 'sub' => $sub, 'papers' => $papers, 'term' => $params['q'] ?? '', 'params' => $params, 'tools' => $tools]);
     }
