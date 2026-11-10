@@ -16,7 +16,7 @@ class LibrarianTest extends TestCase
     public function test_librarians_manage_the_collection(): void
     {
         $lib = $this->user('librarian');
-        foreach (['/admin/dashboard', '/admin/papers', '/admin/papers/new', '/admin/programs', '/admin/keywords', '/admin/authors'] as $url) {
+        foreach (['/admin/dashboard', '/admin/papers', '/admin/papers/new', '/admin/programs', '/admin/keywords'] as $url) {
             $this->actingAs($lib)->get($url)->assertOk();
         }
 
@@ -42,8 +42,9 @@ class LibrarianTest extends TestCase
         $this->actingAs($lib)->delete("/admin/papers/{$p->id}")->assertForbidden();
         $this->assertNotNull($p->fresh());
         $this->actingAs($lib)->get('/admin/users')->assertForbidden();
-        $this->actingAs($lib)->put("/admin/users/{$student->id}", ['role' => 'admin'])->assertForbidden();
-        $this->actingAs($lib)->put("/admin/users/{$lib->id}", ['role' => 'admin'])->assertForbidden(); // cannot promote themselves
+        // Roles can't be changed on the website at all (only `php artisan archiveit:role` on the server).
+        $this->actingAs($lib)->put("/admin/users/{$student->id}", ['role' => 'admin'])->assertNotFound();
+        $this->actingAs($lib)->put("/admin/users/{$lib->id}", ['role' => 'admin'])->assertNotFound(); // cannot promote themselves
         $this->assertSame('librarian', $lib->fresh()->role);
         $this->actingAs($lib)->get('/admin/audit')->assertForbidden();
 
@@ -81,13 +82,12 @@ class LibrarianTest extends TestCase
         $this->actingAs($this->user('student'))->get('/admin/dashboard')->assertForbidden(); // other roles still kept out
     }
 
-    public function test_admins_can_make_someone_a_librarian(): void
+    public function test_someone_made_a_librarian_with_the_server_command_can_manage_papers(): void
     {
-        $admin = $this->user('admin');
-        $u = $this->user('student');
-        $this->actingAs($admin)->get('/admin/users')->assertOk()->assertSee('Librarian');
-        $this->actingAs($admin)->put("/admin/users/{$u->id}", ['role' => 'librarian'])->assertRedirect();
-        $this->assertSame('librarian', $u->fresh()->role);
+        $this->user('admin');
+        $u = $this->user('student', ['email' => 'new.librarian@example.com']);
+        $this->artisan('archiveit:role', ['email' => 'new.librarian@example.com', 'role' => 'librarian'])->assertSuccessful();
         $this->assertTrue(User::find($u->id)->isStaff());
+        $this->actingAs($u->fresh())->get('/admin/papers')->assertOk();
     }
 }

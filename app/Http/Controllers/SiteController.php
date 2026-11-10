@@ -7,7 +7,6 @@ use App\Models\Keyword;
 use App\Models\Paper;
 use App\Models\Program;
 use App\Services\PaperSearch;
-use App\Services\PdfWatermark;
 use App\Services\Stats;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -85,10 +84,10 @@ class SiteController extends Controller
         return view('author', ['a' => $a, 'papers' => $papers, 'm' => Author::metrics($papers)]);
     }
 
+    /** Each published paper's authors together (its thesis or capstone group), newest first. Every name opens that author's page. */
     public function authors()
     {
-        $pub = fn ($q) => $q->published();
-        return view('authors', ['authors' => Author::whereHas('papers', $pub)->withCount(['papers' => $pub])->orderBy('name')->get()]);
+        return view('authors', ['papers' => Paper::published()->with('authors')->latestFirst()->paginate(30)]);
     }
 
     private function visible(Paper $paper): Paper
@@ -150,12 +149,6 @@ class SiteController extends Controller
         $download = request()->boolean('download');
         if ($paper->published && ! $paper->isInsider($user)) {
             $paper->recordHit('downloads');
-        }
-        if ($user && config('archiveit.watermark') && ($stamped = PdfWatermark::apply($disk->get($paper->pdf_path), $user))) {
-            return response($stamped, 200, [
-                'Content-Type' => 'application/pdf',
-                'Content-Disposition' => ($download ? 'attachment' : 'inline') . "; filename=\"{$name}\"",
-            ]);
         }
 
         return $download

@@ -21,12 +21,15 @@ The seeder creates the admin account `ADMIN_EMAIL` (default admin@archiveit.test
 
 ## Librarians and other tools
 
-- After pulling: `composer install` (adds `setasign/fpdi` for PDF watermarks) and `php artisan migrate`.
-- **Librarian accounts:** library staff who look after the collection: they add, edit and publish papers and manage programs, keywords and authors. Deleting papers, user roles and the audit log stay with admins. `php artisan db:seed` creates `LIBRARIAN_EMAIL` with `LIBRARIAN_PASSWORD`; admins can also make anyone a Librarian under Admin > Users.
+- After pulling: `composer install` and `php artisan migrate`.
+- **Librarian accounts:** library staff who look after the collection: they add, edit and publish papers and manage programs and keywords. Deleting papers, user accounts and the audit log stay with admins. `php artisan db:seed` creates `LIBRARIAN_EMAIL` with `LIBRARIAN_PASSWORD`.
+- **Adding librarians:** an admin uses **Add librarian** in Admin > Users (name and email). It creates a librarian account with a temporary password shown once; the librarian chooses their own password at first sign-in. An email that already has an account is refused.
+- **Roles of existing accounts can't be changed on the website** (Admin > Users only shows them). To change one, or to make someone an admin, run `php artisan archiveit:role their@email.com librarian` (or `admin`, or `student`) in the `archiveIT` folder. It changes the database your `.env` points to, writes to the audit log, and refuses to remove the last admin.
 - **Accounts** sign in with their email address; registering asks for name, email, program and password (no student ID number).
-- **Papers are added by library staff** (Admin > Papers). Students do not submit papers; the earlier submission and review pages were removed. Their old database table (`paper_reviews`) and the `submitted_by` column on papers are kept but no longer used.
+- **Papers are added by library staff** (Admin > Papers). Students do not submit papers; the earlier submission and review pages were removed. Their old database table (`paper_reviews`) and the `submitted_by` column on papers are kept but no longer used; papers that were still in a review step (submitted, revision, approved, declined) became drafts when you ran `php artisan migrate`.
+- **Authors:** the public Authors page shows each published paper's authors together (its thesis or capstone group), newest first; each name opens that author's own page. There is no Authors page in the admin: to fix a wrong author name, edit the paper and correct the name in its Authors box.
+- **ID numbers:** registering no longer asks for one, so Admin > Users doesn't show the column. Numbers stored on older accounts stay in the database.
 - **Saved-search alerts:** run the scheduler (`php artisan schedule:work`, or cron `* * * * * php artisan schedule:run`). Alerts go out daily at 07:00; `php artisan archiveit:search-alerts` sends them now.
-- **PDF watermark:** set `ARCHIVEIT_PDF_WATERMARK=true` to stamp the reader's name and date on each page. PDFs the free FPDI parser cannot read are sent unstamped.
 - Tests: `php artisan test` (runs on in-memory SQLite).
 
 ## Deploying on Render (free)

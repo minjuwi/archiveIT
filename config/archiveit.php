@@ -11,8 +11,6 @@ return [
     // Do not use 'public': files there can be opened directly at /storage/... without signing in.
     // Unset = Supabase once SUPABASE_STORAGE_KEY is filled in, otherwise local.
     'pdf_disk' => env('ARCHIVEIT_PDF_DISK', env('SUPABASE_STORAGE_KEY') ? 'supabase' : 'local'),
-    // Stamp the signed-in reader's name and the date on every page of a PDF they open (needs setasign/fpdi).
-    'watermark' => env('ARCHIVEIT_PDF_WATERMARK', false),
     // Secret for POST /cron/search-alerts (the daily GitHub Actions job). Empty = that URL is switched off.
     'cron_secret' => env('CRON_SECRET'),
     // Proxies allowed to report the visitor's IP/HTTPS: "*" on Render-style hosting, empty when run directly.

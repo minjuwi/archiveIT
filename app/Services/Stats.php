@@ -21,22 +21,6 @@ class Stats
             ->select('paper_id', DB::raw('SUM(views) + SUM(downloads) AS hits'));
     }
 
-    /** One row per day for the last $days days (missing days filled with zero). */
-    public static function daily(int $days): Collection
-    {
-        $rows = DB::table('paper_stats')
-            ->where('day', '>=', now()->subDays($days - 1)->toDateString())
-            ->groupBy('day')
-            ->select('day', DB::raw('SUM(views) AS views'), DB::raw('SUM(downloads) AS downloads'))
-            ->get()->keyBy(fn ($r) => substr((string) $r->day, 0, 10));
-
-        return collect(range($days - 1, 0))->map(function ($ago) use ($rows) {
-            $d = now()->subDays($ago)->toDateString();
-
-            return ['day' => $d, 'views' => (int) ($rows[$d]->views ?? 0), 'downloads' => (int) ($rows[$d]->downloads ?? 0)];
-        });
-    }
-
     public static function totals(): array
     {
         $byStatus = Paper::groupBy('status')->select('status', DB::raw('COUNT(*) AS n'))->pluck('n', 'status');
@@ -44,8 +28,6 @@ class Stats
         return [
             'published' => (int) ($byStatus['published'] ?? 0),
             'drafts' => (int) ($byStatus['draft'] ?? 0),
-            'views' => (int) Paper::sum('views'),
-            'downloads' => (int) Paper::sum('downloads'),
         ];
     }
 

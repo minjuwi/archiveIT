@@ -3,20 +3,21 @@
 namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
-use App\Models\Author;
 use App\Models\Keyword;
 use App\Models\Paper;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
-/** Clean up keywords and authors: rename, merge duplicates ("J. Dela Cruz" into "Dela Cruz, Juan"), delete unused. */
+/**
+ * Clean up keywords: rename, merge duplicates ("Internet of Things" into "IoT"), delete unused.
+ * Authors have no page here: the public Authors page groups them by paper, and a wrong name is fixed by editing the paper.
+ */
 class TaxonomyController extends Controller
 {
     /** kind => [model, pivot table, pivot column, singular label] */
     private const KINDS = [
         'keywords' => [Keyword::class, 'keyword_paper', 'keyword_id', 'keyword'],
-        'authors' => [Author::class, 'author_paper', 'author_id', 'author'],
     ];
 
     public function index(Request $request, string $kind)

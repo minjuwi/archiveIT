@@ -4,8 +4,6 @@
 <div class="stat-grid">
   <a class="stat" href="{{ route('admin.papers.index') }}"><b>{{ number_format($totals['published']) }}</b><span>Published papers</span></a>
   <a class="stat" href="{{ route('admin.papers.index') }}"><b>{{ number_format($totals['drafts']) }}</b><span>Drafts (not public yet)</span></a>
-  <div class="stat"><b>{{ number_format($totals['views']) }}</b><span>Page views, all time</span></div>
-  <div class="stat"><b>{{ number_format($totals['downloads']) }}</b><span>PDF opens, all time</span></div>
   <a @class(['stat', 'stat-attention' => $attentionCount > 0]) href="{{ route('admin.papers.index', ['attention' => 1]) }}"><b>{{ number_format($attentionCount) }}</b><span>Need attention</span></a>
 </div>
 
@@ -28,18 +26,6 @@
   @if ($attentionCount > $attention->count())<p><a href="{{ route('admin.papers.index', ['attention' => 1]) }}">See all {{ $attentionCount }} ›</a></p>@endif
 </section>
 @endif
-
-@php($peak = max(1, $daily->max('views')))
-<section class="panel">
-  <h2>Page views, last 30 days</h2>
-  <p class="muted small">{{ number_format($daily->sum('views')) }} views and {{ number_format($daily->sum('downloads')) }} PDF opens in this period. Hover a bar for the day.</p>
-  <div class="cols" role="img" aria-label="Daily page views for the last 30 days, peak {{ $peak }}">
-    @foreach ($daily as $d)
-      <span class="col" title="{{ \Illuminate\Support\Carbon::parse($d['day'])->format('D, M j') }}: {{ $d['views'] }} views, {{ $d['downloads'] }} PDF opens"><span class="col-bar" style="height: {{ $d['views'] ? max(2, round($d['views'] / $peak * 100)) : 0 }}%"></span></span>
-    @endforeach
-  </div>
-  <div class="cols-axis muted small"><span>{{ \Illuminate\Support\Carbon::parse($daily->first()['day'])->format('M j') }}</span><span>Peak {{ number_format($peak) }}/day</span><span>Today</span></div>
-</section>
 
 <div class="panel-grid">
   <section class="panel"><h2>Published papers by program</h2>@include('partials.hbars', ['rows' => $byProgram])</section>

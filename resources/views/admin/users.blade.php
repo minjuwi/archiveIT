@@ -11,31 +11,35 @@
 <div class="toolbar">
   <form class="search search-inline" method="GET" action="{{ route('admin.users.index') }}">
     <label class="sr-only" for="q">Search users</label>
-    <input id="q" type="search" name="q" value="{{ $term }}" placeholder="Name, email or ID number">
+    <input id="q" type="search" name="q" value="{{ $term }}" placeholder="Name or email">
     <select name="role" aria-label="Role"><option value="">All roles</option>@foreach (\App\Models\User::ROLES as $v => $l)<option value="{{ $v }}" @selected($role === $v)>{{ $l }}</option>@endforeach</select>
     <button class="btn btn-ghost" type="submit">Search</button>
   </form>
 </div>
-<p class="muted small">Students register themselves.
-  <strong>Librarian</strong>: adds, edits and publishes papers and manages programs, keywords and authors. <strong>Admin</strong>: everything, including deleting papers, user roles and the audit log.</p>
+<details class="add-user" @if ($errors->has('name') || $errors->has('email')) open @endif>
+  <summary class="btn btn-small">+ Add librarian</summary>
+  <form class="form add-user-form" method="POST" action="{{ route('admin.users.store') }}" novalidate>
+    @csrf
+    <p class="muted small">Creates a librarian account with a temporary password, shown once. Give it to them privately; they choose their own password when they first sign in.</p>
+    <div class="field-row">
+      <div class="field"><label for="new-name">Full name</label><input id="new-name" type="text" name="name" value="{{ old('name') }}" maxlength="255" autocomplete="off" required>@error('name')<p class="error">{{ $message }}</p>@enderror</div>
+      <div class="field"><label for="new-email">Email</label><input id="new-email" type="email" name="email" value="{{ old('email') }}" maxlength="255" autocomplete="off" required>@error('email')<p class="error">{{ $message }}</p>@enderror</div>
+    </div>
+    <div class="form-actions"><button class="btn" type="submit">Create librarian account</button></div>
+  </form>
+</details>
+<p class="muted small">Students register themselves; add librarians with <strong>Add librarian</strong>. Roles of existing accounts can't be changed here (whoever runs the server can, with <code>php artisan archiveit:role</code>).
+  <strong>Librarian</strong>: adds, edits and publishes papers and manages programs and keywords. <strong>Admin</strong>: everything, including deleting papers, user accounts and the audit log.</p>
 @if ($users->isNotEmpty())
   <div class="table-wrap"><table>
-    <thead><tr><th>Name</th><th>ID number</th><th>Program</th><th>Role</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead>
+    <thead><tr><th>Name</th><th>Program</th><th>Role</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead>
     <tbody>
     @foreach ($users as $u)
       @php($self = $u->is(auth()->user()))
       <tr @class(['is-deactivated' => $u->isDeactivated()])>
         <td>{{ $u->name }}<div class="muted small">{{ $u->email }}</div></td>
-        <td>{{ $u->id_number }}</td>
         <td>{{ $u->department }}</td>
-        <td>
-          <form class="inline-form" method="POST" action="{{ route('admin.users.update', $u) }}">@csrf @method('PUT')
-            <select name="role" aria-label="Role for {{ $u->name }}" onchange="this.form.submit()">
-              @foreach (\App\Models\User::ROLES as $v => $l)<option value="{{ $v }}" @selected($u->role === $v)>{{ $l }}</option>@endforeach
-            </select>
-            <noscript><button class="btn btn-ghost btn-small" type="submit">Save</button></noscript>
-          </form>
-        </td>
+        <td><span class="role-badge role-{{ $u->role }}">{{ \App\Models\User::ROLES[$u->role] ?? ucfirst($u->role) }}</span></td>
         <td>
           @if ($u->isDeactivated())<span class="tag tag-bad">Deactivated</span><div class="muted small">{{ $u->deactivated_at->format('M j, Y') }}</div>
           @else<span class="tag tag-ok">Active</span>@endif

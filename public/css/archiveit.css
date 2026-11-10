@@ -94,8 +94,16 @@ a.tag:hover { border-color: var(--maroon); color: var(--maroon); }
 .tag-ok { background: #e6f2ea; border-color: #b7d8c3; color: var(--ok); }
 .chips { display: flex; flex-wrap: wrap; gap: .5rem; }
 
-.author-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: .5rem 2rem; }
-.author-grid li { display: flex; justify-content: space-between; gap: 1rem; padding: .6rem 0; border-bottom: 1px solid var(--line); }
+/* Authors page: each paper's authors together, two columns on wide screens */
+.author-groups { list-style: none; margin: 0; padding: 0; }
+.author-groups li { padding: 1rem 0; border-bottom: 1px solid var(--line); }
+.author-groups h3 { margin-bottom: .2rem; }
+.author-groups h3 a { text-decoration: none; }
+.author-groups h3 a:hover { text-decoration: underline; }
+.author-group-meta { margin: 0 0 .35rem; color: var(--muted); font-size: .9rem; }
+.author-group-names { margin: 0; }
+.author-group-names .sep { color: var(--muted); }
+@media (min-width: 900px) { .author-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 2.5rem; align-items: start; } }
 
 .empty { border: 1px dashed #cdbf9f; background: var(--white); padding: 2rem 1.5rem; border-radius: 4px; max-width: 78ch; }
 .empty p { margin: 0 0 .5rem; color: var(--muted); }
@@ -260,7 +268,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .admin-shell .search-inline { max-width: none; }
   .toolbar { align-items: stretch; }
   .toolbar > .btn { text-align: center; }
-  .author-grid { grid-template-columns: 1fr; }
   .hero { padding: 3rem 0; }
   .wrap { width: min(1080px, 100% - 2rem); }
 }
@@ -332,11 +339,6 @@ a.stat:hover { border-color: var(--maroon); }
 .hbar-track { display: block; height: 10px; }
 .hbar { display: block; height: 100%; background: var(--maroon); border-radius: 0 4px 4px 0; }
 .hbar-value { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
-.cols { display: flex; align-items: flex-end; gap: 2px; height: 140px; border-bottom: 1px solid var(--line); padding-top: .5rem; }
-.col { flex: 1; height: 100%; display: flex; align-items: flex-end; cursor: default; }
-.col:hover { background: #fbf1f1; }
-.col-bar { display: block; width: 100%; background: var(--maroon); border-radius: 4px 4px 0 0; }
-.cols-axis { display: flex; justify-content: space-between; margin-top: .3rem; }
 .ranked { margin: 0; padding-left: 1.25rem; }
 .ranked li { padding: .25rem 0; }
 
@@ -456,3 +458,11 @@ tr.is-deactivated td { color: var(--muted); background: #faf7f3; }
   .paper-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 1.25rem; margin-top: .5rem; }
   .paper-grid .paper { max-width: none; padding: 1rem 1.15rem; border: 1px solid var(--line); border-radius: 6px; background: var(--white); }
 }
+.role-librarian { border-color: rgba(90, 0, 0, .25); } /* white label: a faint edge so it shows on white tables (Admin > Users) */
+
+/* Admin > Users > Add librarian (a button that opens a small form) */
+.add-user { margin: 0 0 1rem; }
+.add-user > summary { display: inline-flex; list-style: none; cursor: pointer; }
+.add-user > summary::-webkit-details-marker { display: none; }
+.add-user-form { max-width: 760px; margin-top: .75rem; padding: 1rem 1.15rem; border: 1px solid var(--line); border-radius: 6px; background: var(--white); }
+.add-user-form .field-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 1rem; }

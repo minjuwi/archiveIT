@@ -16,11 +16,6 @@ class SiteSettings
             'label' => 'Full PDFs need an account',
             'help' => 'Visitors can read titles and abstracts; opening a full PDF needs signing in. Papers can still be set to "Anyone" one by one.',
         ],
-        'watermark' => [
-            'config' => 'archiveit.watermark',
-            'label' => 'Stamp the reader\'s name on PDFs',
-            'help' => 'Every page of a PDF a signed-in user opens shows "Downloaded by <name> on <date>" along the bottom.',
-        ],
     ];
 
     /** Saved choices from the settings table, put over the config values for this request. */

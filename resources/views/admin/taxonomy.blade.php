@@ -17,7 +17,7 @@
     <tbody>
     @foreach ($items as $item)
       <tr>
-        <td><a href="{{ $kind === 'authors' ? route('author', $item->slug) : route('browse.keyword', $item->slug) }}">{{ $item->name }}</a></td>
+        <td><a href="{{ route('browse.keyword', $item->slug) }}">{{ $item->name }}</a></td>
         <td>{{ $item->papers_count }}</td>
         <td><form class="inline-form" method="POST" action="{{ route('admin.taxonomy.rename', [$kind, $item->id]) }}">@csrf @method('PUT')
           <label class="sr-only" for="rn-{{ $item->id }}">New name for {{ $item->name }}</label>

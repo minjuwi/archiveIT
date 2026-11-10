@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\AuditLog;
-use App\Models\Author;
 use App\Models\Keyword;
 use App\Models\Paper;
 use App\Services\Similarity;
@@ -18,7 +17,7 @@ class AdminToolsTest extends TestCase
     {
         $admin = $this->user('admin');
         $this->paper();
-        foreach (['/admin/dashboard', '/admin/papers', '/admin/audit', '/admin/keywords', '/admin/authors', '/admin/users', '/admin/programs'] as $url) {
+        foreach (['/admin/dashboard', '/admin/papers', '/admin/audit', '/admin/keywords', '/admin/users', '/admin/programs'] as $url) {
             $this->actingAs($admin)->get($url)->assertOk();
         }
         $this->actingAs($this->user('student'))->get('/admin/dashboard')->assertForbidden();
@@ -47,7 +46,7 @@ class AdminToolsTest extends TestCase
         $this->assertSame('internet-of-things-iot', $iot->fresh()->slug);
 
         $this->actingAs($admin)->delete("/admin/keywords/{$iot->id}")->assertSessionHasErrors('name'); // still used
-        $this->actingAs($admin)->post("/admin/authors/" . Author::first()->id . '/merge', ['into' => 'Nobody'])->assertSessionHasErrors('name');
+        $this->actingAs($admin)->post("/admin/keywords/{$iot->id}/merge", ['into' => 'Nobody'])->assertSessionHasErrors('name');
         $this->assertSame(2, $a->keywords()->count());
     }
 

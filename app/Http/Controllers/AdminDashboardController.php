@@ -13,7 +13,6 @@ class AdminDashboardController extends Controller
     {
         return view('admin.dashboard', [
             'totals' => Stats::totals(),
-            'daily' => Stats::daily(30),
             'byProgram' => Stats::byProgram(),
             'byYear' => Stats::byYear(),
             'keywords' => Stats::topKeywords(),

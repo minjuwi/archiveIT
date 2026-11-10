@@ -111,7 +111,8 @@ Route::prefix('admin')->name('admin.')->middleware(EnsureStaff::class)->group(fu
         Route::delete('programs/{program}', 'deleteProgram')->name('programs.destroy');
     });
 
-    Route::controller(TaxonomyController::class)->whereIn('kind', ['keywords', 'authors'])->group(function () {
+    // Keywords only: authors have no admin page (a wrong author name is fixed by editing the paper).
+    Route::controller(TaxonomyController::class)->whereIn('kind', ['keywords'])->group(function () {
         Route::get('{kind}', 'index')->name('taxonomy.index');
         Route::put('{kind}/{id}', 'rename')->whereNumber('id')->name('taxonomy.rename');
         Route::post('{kind}/{id}/merge', 'merge')->whereNumber('id')->name('taxonomy.merge');
@@ -120,7 +121,7 @@ Route::prefix('admin')->name('admin.')->middleware(EnsureStaff::class)->group(fu
 
     Route::middleware(EnsureAdmin::class)->group(function () {
         Route::get('users', [UserController::class, 'index'])->name('users.index');
-        Route::put('users/{user}', [UserController::class, 'update'])->name('users.update');
+        Route::post('users', [UserController::class, 'store'])->name('users.store'); // Add librarian
         Route::post('users/{user}/reset-password', [UserController::class, 'resetPassword'])->name('users.reset-password');
         Route::post('users/{user}/active', [UserController::class, 'toggleActive'])->name('users.active');
         Route::get('settings', [SystemController::class, 'settings'])->name('settings');

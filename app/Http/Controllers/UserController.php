@@ -7,7 +7,10 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
-/** Admins set roles here: registration only ever creates students, so this is how someone becomes a librarian or admin. */
+/**
+ * Admin > Users: find accounts, add librarians, reset passwords, deactivate. Roles of existing accounts are
+ * shown but not changeable here: whoever runs the server sets them with `php artisan archiveit:role`.
+ */
 class UserController extends Controller
 {
     public function index(Request $request)
@@ -25,15 +28,31 @@ class UserController extends Controller
         return view('admin.users', compact('users', 'term', 'role'));
     }
 
-    public function update(Request $request, User $user)
+    /**
+     * Add librarian: a new account with a temporary password, shown to the admin once, that the librarian
+     * must change at their first sign-in. An email that already has an account is refused (no role changes).
+     */
+    public function store(Request $request)
     {
-        $data = $request->validate(['role' => 'required|in:' . implode(',', array_keys(User::ROLES))]);
-        abort_if($user->is($request->user()) && $data['role'] !== 'admin', 422, 'You cannot remove your own admin role.');
-        $old = $user->role;
-        $user->forceFill(['role' => $data['role']])->save();
-        AuditLog::record('user.role', $user, "{$user->email}: {$old} → {$data['role']}");
+        $request->merge(['email' => Str::lower(trim((string) $request->input('email')))]);
+        $data = $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|max:255|unique:users,email',
+        ], [
+            'name.required' => 'Enter the librarian\'s full name.',
+            'email.required' => 'Enter the librarian\'s email address.',
+            'email.email' => 'Enter a valid email address.',
+            'email.unique' => 'This email already has an account. Roles of existing accounts can\'t be changed on the website.',
+        ]);
 
-        return back()->with('status', "{$user->name} is now " . strtolower(User::ROLES[$data['role']]) . '.');
+        $temporary = Str::password(12, symbols: false);
+        $user = new User(['name' => trim($data['name']), 'email' => $data['email'], 'department' => 'Library']);
+        $user->forceFill(['role' => 'librarian', 'password' => $temporary, 'must_change_password' => true])->save();
+        AuditLog::record('user.created', $user, "Librarian account created for {$user->email}");
+
+        return redirect()->route('admin.users.index')
+            ->with('status', "Librarian account created for {$user->name}.")
+            ->with('temporary_password', ['name' => $user->name, 'email' => $user->email, 'password' => $temporary]);
     }
 
     /**

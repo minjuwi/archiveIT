@@ -16,8 +16,8 @@ class Paper extends Model
     ];
 
     /**
-     * Paper states and the label shown for each. Papers left from the removed student-submission
-     * workflow may still say "submitted", "approved"...; those show as the plain word.
+     * Paper states and the label shown for each. Papers left in a step of the removed student-submission
+     * review ("submitted", "approved"...) were turned into drafts by the 2026_11_10 migration.
      */
     public const STATUSES = ['draft' => 'Draft', 'published' => 'Published'];
 

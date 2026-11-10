@@ -20,7 +20,6 @@
       <a href="{{ route('admin.papers.index') }}" @class(['active' => request()->routeIs('admin.papers.*')])>Papers</a>
       <a href="{{ route('admin.programs.index') }}" @class(['active' => request()->routeIs('admin.programs.*')])>Programs</a>
       <a href="{{ route('admin.taxonomy.index', 'keywords') }}" @class(['active' => request()->is('admin/keywords*')])>Keywords</a>
-      <a href="{{ route('admin.taxonomy.index', 'authors') }}" @class(['active' => request()->is('admin/authors*')])>Authors</a>
       @if (auth()->user()->isAdmin())
         <a href="{{ route('admin.users.index') }}" @class(['active' => request()->routeIs('admin.users.*')])>Users</a>
         <a href="{{ route('admin.audit') }}" @class(['active' => request()->routeIs('admin.audit')])>Audit log</a>

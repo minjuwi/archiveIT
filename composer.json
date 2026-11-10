@@ -11,7 +11,6 @@
         "laravel/tinker": "^2.10.1",
         "league/flysystem-aws-s3-v3": "^3.0",
         "setasign/fpdf": "^1.8",
-        "setasign/fpdi": "^2.6",
         "smalot/pdfparser": "^2.13"
     },
     "require-dev": {
