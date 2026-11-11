@@ -23,12 +23,6 @@
       @endforeach
       <span class="sep">|</span>
       <a href="{{ route('search.advanced', $params) }}">Advanced search</a>
-      @if ($papers->total())
-        <span class="sep">|</span>
-        <span class="muted">Export</span>
-        <a href="{{ route('cite.search', ['bib'] + $params) }}">BibTeX</a>
-        <a href="{{ route('cite.search', ['ris'] + $params) }}">RIS</a>
-      @endif
       @if ($hasQuery)
         <span class="sep">|</span>
         @auth

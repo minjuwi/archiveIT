@@ -47,9 +47,8 @@ Route::get('/check-title', TitleCheckController::class)->name('title-check');
 
 // Citation files for reference managers (Zotero, Mendeley, EndNote)
 Route::controller(CitationController::class)->group(function () {
+    // One paper's BibTeX / RIS download from its Cite box (the search and My library exports were removed).
     Route::get('/papers/{paper}/cite.{format}', 'paper')->whereNumber('paper')->whereIn('format', ['bib', 'ris'])->name('cite.paper');
-    Route::get('/search/export.{format}', 'search')->whereIn('format', ['bib', 'ris'])->middleware('throttle:20,1')->name('cite.search');
-    Route::get('/library/export.{format}', 'library')->whereIn('format', ['bib', 'ris'])->middleware('auth')->name('cite.library');
 });
 
 Route::middleware('auth')->group(function () {

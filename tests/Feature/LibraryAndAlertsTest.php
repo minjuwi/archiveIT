@@ -22,7 +22,6 @@ class LibraryAndAlertsTest extends TestCase
 
         $this->actingAs($u)->patch("/library/{$p->id}", ['folder_id' => $folder->id, 'note' => 'Good for RRL'])->assertRedirect();
         $this->actingAs($u)->get("/library?folder={$folder->id}")->assertOk()->assertSee('Good for RRL')->assertSee($p->title);
-        $this->actingAs($u)->get('/library/export.ris?folder=' . $folder->id)->assertOk()->assertSee('TY  - THES', false);
 
         // Someone else's folder cannot be used or opened.
         $other = $this->user();

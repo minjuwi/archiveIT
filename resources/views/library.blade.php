@@ -29,8 +29,6 @@
         <h2>Reference list</h2>
         <p><a class="btn btn-small" href="{{ route('library.bibliography', ['folder' => $folder?->id]) }}">Make a bibliography</a></p>
         <p class="muted small">APA, MLA or IEEE, ready to paste into your RRL or download for Word.</p>
-        <h2>Export</h2>
-        <p class="small"><a href="{{ route('cite.library', ['bib', 'folder' => $folder?->id]) }}">BibTeX</a> · <a href="{{ route('cite.library', ['ris', 'folder' => $folder?->id]) }}">RIS</a></p>
       @endif
 
       <h2>Saved searches</h2>

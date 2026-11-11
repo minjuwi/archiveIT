@@ -33,16 +33,21 @@ class CitationAndAccessTest extends TestCase
         $this->assertStringStartsWith('Dela Cruz, Juan, et al. ', $p->mla());
     }
 
-    public function test_citation_downloads(): void
+    /** A paper's Cite box keeps its BibTeX and RIS downloads; the Export links on search results and My library are gone. */
+    public function test_a_papers_citation_downloads_stay_but_search_and_library_exports_are_gone(): void
     {
         $p = $this->paper();
-        $this->paper(['title' => 'Something Else Entirely', 'published' => false, 'status' => 'draft']);
+        $this->get("/papers/{$p->id}")->assertOk()->assertSee('Download BibTeX')->assertSee('Download RIS');
         $this->get("/papers/{$p->id}/cite.bib")->assertOk()->assertHeader('Content-Disposition', 'attachment; filename="delacruz2024mobile.bib"');
         $this->get("/papers/{$p->id}/cite.ris")->assertOk()->assertSee('TY  - THES', false);
-        $res = $this->get('/search/export.bib?q=a')->assertOk();
-        $this->assertStringContainsString('Mobile Attendance', $res->getContent());
-        $this->assertStringNotContainsString('Something Else', $res->getContent()); // drafts never exported
-        $this->get('/library/export.bib')->assertRedirect('/login');
+
+        $student = $this->user();
+        $this->get('/search/export.bib?q=a')->assertNotFound();
+        $this->get('/search/export.ris?q=a')->assertNotFound();
+        $this->actingAs($student)->get('/library/export.ris')->assertNotFound();
+        $this->actingAs($student)->get('/search?q=mobile')->assertOk()->assertDontSee('/search/export.');
+        $this->actingAs($student)->post("/library/{$p->id}");
+        $this->actingAs($student)->get('/library')->assertOk()->assertDontSee('/library/export.')->assertDontSee('<h2>Export</h2>', false);
     }
 
     public function test_pdf_access_rules(): void
