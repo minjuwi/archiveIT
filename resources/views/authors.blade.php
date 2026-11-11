@@ -26,10 +26,11 @@
   @if ($papers->isNotEmpty())
     <ul class="author-groups">
       @foreach ($papers as $p)
-        {{-- Names first and large; the paper they wrote small underneath. A searched name is highlighted. --}}
+        {{-- Names first and large; the paper they wrote small underneath. A searched name is highlighted.
+             Sorted Newest or Oldest, the paper's year shows in front of its title (A to Z leaves it out). --}}
         <li class="author-group">
           <p class="author-group-names">@foreach ($p->authorsAtoZ() as $a)@php($match = $words && collect($words)->every(fn ($w) => str_contains(mb_strtolower($a->name), $w)))<a href="{{ route('author', $a->slug) }}">@if ($match)<mark>{{ $a->name }}</mark>@else{{ $a->name }}@endif</a>@unless ($loop->last)<span class="sep" aria-hidden="true"> · </span>@endunless @endforeach</p>
-          <a class="author-group-paper" href="{{ route('papers.show', $p) }}">{{ $p->title }}</a>
+          <p class="author-group-line">@if ($sort !== 'az')<span class="author-group-year">{{ $p->year }}</span> @endif<a class="author-group-paper" href="{{ route('papers.show', $p) }}">{{ $p->title }}</a></p>
         </li>
       @endforeach
     </ul>

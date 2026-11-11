@@ -37,8 +37,8 @@
     <div class="form-actions"><button class="btn" type="submit">Create account</button></div>
   </form>
 </details>
-<p class="muted small">Students register themselves; add librarians and admins with <strong>Add staff</strong> (you confirm with your own password). Roles of existing accounts can't be changed here (whoever runs the server can, with <code>php artisan archiveit:role</code>). <strong>Delete</strong> removes a student's account for good; librarian and admin accounts can only be deactivated.
-  <strong>Librarian</strong>: adds, edits and publishes papers and manages programs. <strong>Admin</strong>: everything, including deleting papers, user accounts and the audit log.</p>
+{{-- Kept short: the Add staff form explains each role, and changing a role (php artisan archiveit:role) is in the README. --}}
+<p class="muted small">Use <strong>Add staff</strong> to add a librarian or admin. Students sign up on their own.</p>
 @if ($users->isNotEmpty())
   <div class="table-wrap"><table>
     <thead><tr><th>Name</th><th>Program</th><th>Role</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead>

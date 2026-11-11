@@ -100,8 +100,10 @@ a.tag:hover { border-color: var(--maroon); color: var(--maroon); }
 .author-group-names { margin: 0; font-size: 1.05rem; font-weight: 600; line-height: 1.5; }
 .author-group-names .sep { color: var(--muted); font-weight: 400; }
 .author-group-names mark { background: var(--gold-soft); color: inherit; padding: 0 .15em; border-radius: 2px; }
-.author-group-paper { display: inline-block; margin-top: .3rem; font-size: .875rem; color: var(--muted); }
+.author-group-line { display: flex; align-items: baseline; gap: .45rem; margin: .3rem 0 0; font-size: .875rem; line-height: 1.5; }
+.author-group-paper { min-width: 0; color: var(--muted); }
 .author-group-paper:hover { color: var(--maroon); }
+.author-group-year { flex: none; padding: 0 .45rem; border: 1px solid var(--line); border-radius: 99px; background: var(--white); color: var(--ink); font-size: .75rem; font-weight: 600; font-variant-numeric: tabular-nums; vertical-align: .05em; }
 @media (min-width: 900px) { .author-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 2.5rem; align-items: start; } }
 
 .empty { border: 1px dashed #cdbf9f; background: var(--white); padding: 2rem 1.5rem; border-radius: 4px; max-width: 78ch; }

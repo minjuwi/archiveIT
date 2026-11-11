@@ -52,6 +52,19 @@ class AuthorGroupsTest extends TestCase
         $this->paper(['title' => 'Unfinished Draft Study', 'year' => 2025, 'published' => false, 'status' => 'draft'], 'Santos, Hidden', 'draft');
     }
 
+    public function test_newest_and_oldest_show_each_papers_year_and_a_to_z_does_not(): void
+    {
+        $this->authorsAndPapers();
+
+        foreach (['', '?sort=oldest'] as $sort) {
+            $html = $this->get('/browse/all/authors' . $sort)->assertOk()->getContent();
+            foreach ([2025, 2023, 2022] as $year) {
+                $this->assertStringContainsString('<span class="author-group-year">' . $year . '</span>', $html, "year {$year} with sort '{$sort}'");
+            }
+        }
+        $this->assertStringNotContainsString('author-group-year', $this->get('/browse/all/authors?sort=az')->getContent());
+    }
+
     public function test_the_authors_page_has_a_search_box_and_a_sort_bar(): void
     {
         $this->authorsAndPapers();
