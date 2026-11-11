@@ -75,12 +75,16 @@ class AuthorGroupsTest extends TestCase
         $this->get('/browse/all/authors?q=zzz')->assertOk()->assertSee('No author matches');
     }
 
-    public function test_the_authors_page_sorts_newest_first_or_a_to_z_by_first_author(): void
+    public function test_the_authors_page_sorts_newest_or_oldest_first_or_a_to_z_by_first_author(): void
     {
         $this->authorsAndPapers();
 
         // Newest first by default.
         $this->assertMatchesRegularExpression('/Mobile Price Monitoring App.*Library Book Tracker.*Flood Early Warning System/s', $this->get('/browse/all/authors')->getContent());
+
+        // Oldest first: 2022, 2023, 2025.
+        $this->assertMatchesRegularExpression('/Flood Early Warning System.*Library Book Tracker.*Mobile Price Monitoring App/s', $this->get('/browse/all/authors?sort=oldest')->getContent());
+        $this->get('/browse/all/authors')->assertSee('>Oldest</a>', false);
 
         // A to Z by the first author's surname: Reyes, Ana / Santos, Maria / Santos, Rhea.
         $this->assertMatchesRegularExpression('/Flood Early Warning System.*Library Book Tracker.*Mobile Price Monitoring App/s', $this->get('/browse/all/authors?sort=az')->getContent());

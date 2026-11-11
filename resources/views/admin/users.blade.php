@@ -37,7 +37,7 @@
     <div class="form-actions"><button class="btn" type="submit">Create account</button></div>
   </form>
 </details>
-<p class="muted small">Students register themselves; add librarians and admins with <strong>Add staff</strong> (you confirm with your own password). Roles of existing accounts can't be changed here (whoever runs the server can, with <code>php artisan archiveit:role</code>).
+<p class="muted small">Students register themselves; add librarians and admins with <strong>Add staff</strong> (you confirm with your own password). Roles of existing accounts can't be changed here (whoever runs the server can, with <code>php artisan archiveit:role</code>). <strong>Delete</strong> removes a student's account for good; librarian and admin accounts can only be deactivated.
   <strong>Librarian</strong>: adds, edits and publishes papers and manages programs. <strong>Admin</strong>: everything, including deleting papers, user accounts and the audit log.</p>
 @if ($users->isNotEmpty())
   <div class="table-wrap"><table>
@@ -58,6 +58,23 @@
           @unless ($self)
             <form method="POST" action="{{ route('admin.users.reset-password', $u) }}" onsubmit="return confirm('Give {{ addslashes($u->name) }} a temporary password? Their current password stops working.')">@csrf<button class="linkbtn" type="submit">Reset password</button></form>
             <form method="POST" action="{{ route('admin.users.active', $u) }}" @unless ($u->isDeactivated()) onsubmit="return confirm('Deactivate {{ addslashes($u->name) }}? They will be signed out and cannot sign in until reactivated.')" @endunless>@csrf<button class="linkbtn" type="submit">{{ $u->isDeactivated() ? 'Reactivate' : 'Deactivate' }}</button></form>
+            @if ($u->role === 'student')
+              @php($bag = $errors->getBag("delete-{$u->id}"))
+              <button class="linkbtn linkbtn-danger" type="button" data-open="delete-{{ $u->id }}">Delete</button>
+              {{-- The quick pop-up: what goes, then the admin's own password. Staff accounts can only be deactivated. --}}
+              <dialog id="delete-{{ $u->id }}" class="confirm-box" aria-labelledby="delete-{{ $u->id }}-title" @if ($bag->any()) data-open-now @endif>
+                <form method="POST" action="{{ route('admin.users.destroy', $u) }}">
+                  @csrf
+                  <h2 id="delete-{{ $u->id }}-title">Delete {{ $u->name }}'s account?</h2>
+                  <p>Their saved papers, notes, folders and saved searches are deleted too. This can't be undone.</p>
+                  <input type="email" value="{{ auth()->user()->email }}" autocomplete="username" hidden>
+                  <label for="delete-{{ $u->id }}-password">Your password <span class="muted small">to confirm it's you</span></label>
+                  <input id="delete-{{ $u->id }}-password" type="password" name="current_password" autocomplete="current-password" required>
+                  @if ($bag->has('current_password'))<p class="error">{{ $bag->first('current_password') }}</p>@endif
+                  <div class="confirm-actions"><button class="btn btn-danger" type="submit">Delete account</button><button class="btn btn-ghost" type="button" data-close>Cancel</button></div>
+                </form>
+              </dialog>
+            @endif
           @else
             <span class="muted small">This is you</span>
           @endunless
@@ -74,6 +91,12 @@
 document.addEventListener('click', function (e) {
   var b = e.target.closest('[data-copy-temp]');
   if (b) navigator.clipboard.writeText(document.getElementById('temp-pw').textContent).then(function () { b.textContent = 'Copied'; });
+  var open = e.target.closest('[data-open]');
+  if (open) document.getElementById(open.dataset.open).showModal();
+  var close = e.target.closest('dialog [data-close]');
+  if (close) close.closest('dialog').close();
 });
+// A wrong password brings its pop-up straight back, with the message.
+document.querySelectorAll('dialog[data-open-now]').forEach(function (d) { d.showModal(); });
 </script>
 @endsection

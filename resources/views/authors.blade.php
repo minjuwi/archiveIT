@@ -14,7 +14,7 @@
   </div>
   <div class="tools">
     <span class="muted">Sort by</span>
-    @foreach (['newest' => 'Newest', 'az' => 'A to Z'] as $k => $l)
+    @foreach (['newest' => 'Newest', 'oldest' => 'Oldest', 'az' => 'A to Z'] as $k => $l)
       <a @class(['on' => $sort === $k]) href="{{ request()->fullUrlWithQuery(['sort' => $k === 'newest' ? null : $k, 'page' => null]) }}">{{ $l }}</a>
     @endforeach
     @if ($term !== '')

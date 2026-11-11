@@ -117,6 +117,7 @@ Route::prefix('admin')->name('admin.')->middleware(EnsureStaff::class)->group(fu
         Route::post('users', [UserController::class, 'store'])->middleware('throttle:10,1')->name('users.store'); // Add staff; slows password guessing
         Route::post('users/{user}/reset-password', [UserController::class, 'resetPassword'])->name('users.reset-password');
         Route::post('users/{user}/active', [UserController::class, 'toggleActive'])->name('users.active');
+        Route::post('users/{user}/delete', [UserController::class, 'destroy'])->middleware('throttle:10,1')->name('users.destroy'); // students only
         Route::get('settings', [SystemController::class, 'settings'])->name('settings');
         Route::put('settings', [SystemController::class, 'saveSettings'])->name('settings.save');
         Route::get('backup', [SystemController::class, 'backup'])->name('backup');

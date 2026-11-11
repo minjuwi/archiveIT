@@ -87,12 +87,13 @@ class SiteController extends Controller
     /**
      * Each published paper's authors together (its thesis or capstone group). Every name opens that author's page.
      * ?q= finds papers with an author whose name has every word typed, in any order ("rhea santos" finds
-     * "Santos, Rhea"); ?sort=az sorts A to Z by the first author's name (surname first), otherwise newest first.
+     * "Santos, Rhea"); ?sort=oldest puts the oldest papers first, ?sort=az sorts A to Z by the first author's name
+     * (surname first), otherwise newest first.
      */
     public function authors(Request $request)
     {
         $term = trim((string) $request->query('q', ''));
-        $sort = $request->query('sort') === 'az' ? 'az' : 'newest';
+        $sort = in_array($request->query('sort'), ['oldest', 'az'], true) ? $request->query('sort') : 'newest';
         $words = array_values(array_filter(preg_split('/[^\p{L}\p{N}]+/u', mb_strtolower($term)) ?: []));
 
         $papers = Paper::published()->with('authors')
@@ -101,9 +102,11 @@ class SiteController extends Controller
                     $author->whereRaw('LOWER(authors.name) LIKE ?', [Paper::needle($word)]);
                 }
             }));
-        $papers = $sort === 'az'
-            ? $papers->orderByRaw('(SELECT LOWER(a.name) FROM author_paper ap JOIN authors a ON a.id = ap.author_id WHERE ap.paper_id = papers.id ORDER BY ap.position LIMIT 1)')->orderBy('papers.title')
-            : $papers->latestFirst();
+        $papers = match ($sort) {
+            'az' => $papers->orderByRaw('(SELECT LOWER(a.name) FROM author_paper ap JOIN authors a ON a.id = ap.author_id WHERE ap.paper_id = papers.id ORDER BY ap.position LIMIT 1)')->orderBy('papers.title'),
+            'oldest' => $papers->orderBy('papers.year')->orderBy('papers.id'),
+            default => $papers->latestFirst(),
+        };
 
         return view('authors', ['papers' => $papers->paginate(30)->withQueryString(), 'term' => $term, 'sort' => $sort, 'words' => $words]);
     }

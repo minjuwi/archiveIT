@@ -471,3 +471,14 @@ tr.is-deactivated td { color: var(--muted); background: #faf7f3; }
 .add-user-form .role-choice legend { padding: 0; margin-bottom: .35rem; font-weight: 500; }
 .add-user-form .role-choice label { display: flex; align-items: baseline; flex-wrap: wrap; gap: .25rem .5rem; margin: .3rem 0; font-weight: 400; cursor: pointer; }
 .add-user-form .confirm-password { max-width: 360px; }
+/* Delete a student's account: a small pop-up with the admin's password. */
+.linkbtn-danger { color: #9b1c1c; }
+.btn-danger { background: #9b1c1c; border-color: #9b1c1c; }
+.btn-danger:hover { background: #7f1414; border-color: #7f1414; }
+.confirm-box { width: min(420px, calc(100% - 2rem)); border: 1px solid var(--line); border-radius: 8px; padding: 1.25rem 1.35rem; background: var(--white); color: var(--ink); white-space: normal; text-align: left; } /* it sits in a no-wrap actions cell */
+.confirm-box::backdrop { background: rgba(20, 8, 8, .45); }
+.confirm-box h2 { font-size: 1.15rem; margin: 0 0 .5rem; }
+.confirm-box p { margin: 0 0 .9rem; }
+.confirm-box label { display: block; margin-bottom: .3rem; }
+.confirm-box input[type="password"] { width: 100%; padding: .6rem .75rem; border: 1px solid #cdbfae; border-radius: 4px; font: 1rem var(--sans); }
+.confirm-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }

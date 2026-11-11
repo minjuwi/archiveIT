@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AuditLog;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -75,6 +76,26 @@ class UserController extends Controller
         AuditLog::record('user.password', $user, "Admin reset the password of {$user->email}");
 
         return back()->with('temporary_password', ['name' => $user->name, 'email' => $user->email, 'password' => $temporary]);
+    }
+
+    /**
+     * Delete a student's account for good, once the admin confirms with their own password. Their saved papers, notes,
+     * folders, saved searches and recently viewed go with it (the database deletes them); papers are not affected and
+     * the Audit log keeps their name. Librarian and admin accounts can only be deactivated.
+     */
+    public function destroy(Request $request, User $user)
+    {
+        abort_unless($user->role === 'student', 403, 'Only student accounts can be deleted. Deactivate librarian and admin accounts instead.');
+        $request->validateWithBag("delete-{$user->id}", ['current_password' => 'required|current_password'], [
+            'current_password.required' => 'Enter your own password to confirm it\'s you.',
+            'current_password.current_password' => 'That isn\'t your password.',
+        ]);
+
+        AuditLog::record('user.deleted', $user, "Account deleted: {$user->name} ({$user->email})");
+        DB::table('sessions')->where('user_id', $user->id)->delete(); // signed out everywhere
+        $user->delete();
+
+        return redirect()->route('admin.users.index')->with('status', "{$user->name}'s account was deleted.");
     }
 
     /** Deactivated accounts cannot sign in (spam, graduated students); nothing they made is deleted. */
