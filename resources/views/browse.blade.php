@@ -34,10 +34,10 @@
         @auth
           <form class="inline-form" method="POST" action="{{ route('saved-searches.store') }}">@csrf
             @foreach (collect($params)->except('sort') as $k => $v)<input type="hidden" name="params[{{ $k }}]" value="{{ $v }}">@endforeach
-            <button class="linkbtn" type="submit">Save search &amp; email me new papers</button>
+            <button class="linkbtn" type="submit">Save search</button>
           </form>
         @else
-          <a href="{{ route('login', ['next' => url()->full()]) }}">Sign in to get alerts for this search</a>
+          <a href="{{ route('login', ['next' => url()->full()]) }}">Sign in to save this search</a>
         @endauth
       @endif
     </div>

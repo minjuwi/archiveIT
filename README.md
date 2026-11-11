@@ -23,14 +23,14 @@ The seeder creates the admin account `ADMIN_EMAIL` (default admin@archiveit.test
 
 - After pulling: `composer install` and `php artisan migrate`.
 - **Librarian accounts:** library staff who look after the collection: they add, edit and publish papers and manage programs. Deleting papers, user accounts and the audit log stay with admins. `php artisan db:seed` creates `LIBRARIAN_EMAIL` with `LIBRARIAN_PASSWORD`.
-- **Adding librarians:** an admin uses **Add librarian** in Admin > Users (name and email). It creates a librarian account with a temporary password shown once; the librarian chooses their own password at first sign-in. An email that already has an account is refused.
-- **Roles of existing accounts can't be changed on the website** (Admin > Users only shows them). To change one, or to make someone an admin, run `php artisan archiveit:role their@email.com librarian` (or `admin`, or `student`) in the `archiveIT` folder. It changes the database your `.env` points to, writes to the audit log, and refuses to remove the last admin.
+- **Adding staff:** an admin uses **Add staff** in Admin > Users: name, email and role (**Librarian** or **Admin**), confirmed with the admin's own password (at most 10 tries a minute). It creates the account with a temporary password shown once; they choose their own password at first sign-in. An email that already has an account is refused.
+- **Roles of existing accounts can't be changed on the website** (Admin > Users only shows them). To change one (for example, to make an existing account an admin), run `php artisan archiveit:role their@email.com librarian` (or `admin`, or `student`) in the `archiveIT` folder. It changes the database your `.env` points to, writes to the audit log, and refuses to remove the last admin.
 - **Accounts** sign in with their email address; registering asks for name, email, program and password (no student ID number).
 - **Papers are added by library staff** (Admin > Papers). Students do not submit papers; the earlier submission and review pages were removed. Their old database table (`paper_reviews`) and the `submitted_by` column on papers are kept but no longer used; papers that were still in a review step (submitted, revision, approved, declined) became drafts when you ran `php artisan migrate`.
 - **Keywords are picked automatically:** whenever a paper is saved, ArchiveIT picks its 5 keywords from the title and abstract (title words count more; words most papers have count less). Staff don't type them and there is no Keywords page in the admin; to change a paper's keywords, change its title or abstract. When this version first starts (`php artisan migrate`, which Render runs on every start), every existing paper gets automatic keywords in place of the typed ones; download a backup from Admin > Backup first if you want to keep those.
 - **Authors:** the public Authors page shows each published paper's authors together (its thesis or capstone group), newest first; each name opens that author's own page. There is no Authors page in the admin: to fix a wrong author name, edit the paper and correct the name in its Authors box.
 - **ID numbers:** registering no longer asks for one, so Admin > Users doesn't show the column. Numbers stored on older accounts stay in the database.
-- **Saved-search alerts:** run the scheduler (`php artisan schedule:work`, or cron `* * * * * php artisan schedule:run`). Alerts go out daily at 07:00; `php artisan archiveit:search-alerts` sends them now.
+- **Saved searches:** a signed-in user saves a search from the results page, and My library shows how many new papers match it since they last opened it. There are no email alerts: the free hosting cannot send email, so saved searches don't ask for them (the daily `archiveit:search-alerts` job has nobody to email).
 - Tests: `php artisan test` (runs on in-memory SQLite).
 
 ## Deploying on Render (free)
@@ -41,7 +41,7 @@ The seeder creates the admin account `ADMIN_EMAIL` (default admin@archiveit.test
 2. On [render.com](https://render.com), sign in with GitHub, then **New > Blueprint** and pick this repository.
 3. Render asks for 9 values. Copy each from your local `.env`: `APP_KEY`, `DB_HOST`, `DB_USERNAME`, `DB_PASSWORD`, `SUPABASE_STORAGE_KEY`, `SUPABASE_STORAGE_SECRET`, `SUPABASE_STORAGE_ENDPOINT`, `OCRSPACE_API_KEY`, `ADMIN_PASSWORD`. Then **Apply**. The first build takes several minutes.
 4. Open the address Render shows (for example `https://archiveit.onrender.com`) and sign in.
-5. Daily alert emails: in GitHub, **Settings > Secrets and variables > Actions**, add `ARCHIVEIT_URL` (the Render address, no slash at the end) and `ARCHIVEIT_CRON_SECRET` (the `CRON_SECRET` value from Render's **Environment** tab). Test it from **Actions > Daily search alerts > Run workflow**.
+5. (Not needed now: saved searches send no email.) Daily alert emails: in GitHub, **Settings > Secrets and variables > Actions**, add `ARCHIVEIT_URL` (the Render address, no slash at the end) and `ARCHIVEIT_CRON_SECRET` (the `CRON_SECRET` value from Render's **Environment** tab). Test it from **Actions > Daily search alerts > Run workflow**.
 
 Good to know:
 - The free site sleeps after 15 minutes without visitors; the next visit takes about a minute. Open it early before a demo.

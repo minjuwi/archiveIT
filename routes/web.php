@@ -69,7 +69,6 @@ Route::middleware('auth')->group(function () {
     Route::controller(SavedSearchController::class)->group(function () {
         Route::post('/saved-searches', 'store')->name('saved-searches.store');
         Route::get('/saved-searches/{search}/open', 'open')->name('saved-searches.open');
-        Route::patch('/saved-searches/{search}', 'toggle')->name('saved-searches.toggle');
         Route::delete('/saved-searches/{search}', 'destroy')->name('saved-searches.destroy');
     });
 });
@@ -115,7 +114,7 @@ Route::prefix('admin')->name('admin.')->middleware(EnsureStaff::class)->group(fu
 
     Route::middleware(EnsureAdmin::class)->group(function () {
         Route::get('users', [UserController::class, 'index'])->name('users.index');
-        Route::post('users', [UserController::class, 'store'])->name('users.store'); // Add librarian
+        Route::post('users', [UserController::class, 'store'])->middleware('throttle:10,1')->name('users.store'); // Add staff; slows password guessing
         Route::post('users/{user}/reset-password', [UserController::class, 'resetPassword'])->name('users.reset-password');
         Route::post('users/{user}/active', [UserController::class, 'toggleActive'])->name('users.active');
         Route::get('settings', [SystemController::class, 'settings'])->name('settings');

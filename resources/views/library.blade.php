@@ -39,8 +39,6 @@
           <a href="{{ route('saved-searches.open', $s) }}">{{ $s->name }}</a>
           @if ($s->new_count)<span class="new-badge" title="Published since you last opened this search">{{ $s->new_count }} new</span>@endif
           <div class="small">
-            <form class="inline-form" method="POST" action="{{ route('saved-searches.toggle', $s) }}">@csrf @method('PATCH')<button class="linkbtn" type="submit">{{ $s->alerts ? 'Alerts on' : 'Alerts off' }}</button></form>
-            ·
             <form class="inline-form" method="POST" action="{{ route('saved-searches.destroy', $s) }}">@csrf @method('DELETE')<button class="linkbtn" type="submit">Remove</button></form>
           </div>
         </div>

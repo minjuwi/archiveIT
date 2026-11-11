@@ -16,19 +16,28 @@
     <button class="btn btn-ghost" type="submit">Search</button>
   </form>
 </div>
-<details class="add-user" @if ($errors->has('name') || $errors->has('email')) open @endif>
-  <summary class="btn btn-small">+ Add librarian</summary>
+<details class="add-user" @if ($errors->hasAny(['name', 'email', 'role', 'current_password'])) open @endif>
+  <summary class="btn btn-small">+ Add staff</summary>
   <form class="form add-user-form" method="POST" action="{{ route('admin.users.store') }}" novalidate>
     @csrf
-    <p class="muted small">Creates a librarian account with a temporary password, shown once. Give it to them privately; they choose their own password when they first sign in.</p>
+    <p class="muted small">Creates a librarian or admin account with a temporary password, shown once. Give it to them privately; they choose their own password when they first sign in.</p>
     <div class="field-row">
       <div class="field"><label for="new-name">Full name</label><input id="new-name" type="text" name="name" value="{{ old('name') }}" maxlength="255" autocomplete="off" required>@error('name')<p class="error">{{ $message }}</p>@enderror</div>
       <div class="field"><label for="new-email">Email</label><input id="new-email" type="email" name="email" value="{{ old('email') }}" maxlength="255" autocomplete="off" required>@error('email')<p class="error">{{ $message }}</p>@enderror</div>
     </div>
-    <div class="form-actions"><button class="btn" type="submit">Create librarian account</button></div>
+    <fieldset class="field role-choice">
+      <legend>Role</legend>
+      <label><input type="radio" name="role" value="librarian" @checked(old('role', 'librarian') === 'librarian')> Librarian <span class="muted small">adds, edits and publishes papers</span></label>
+      <label><input type="radio" name="role" value="admin" @checked(old('role') === 'admin')> Admin <span class="muted small">everything, including user accounts and the audit log</span></label>
+      @error('role')<p class="error">{{ $message }}</p>@enderror
+    </fieldset>
+    {{-- Your own email, unseen, so a password manager fills in your password and not the new person's email. --}}
+    <input type="email" value="{{ auth()->user()->email }}" autocomplete="username" hidden>
+    <div class="field confirm-password"><label for="confirm-password">Your password <span class="muted">to confirm it's you</span></label><input id="confirm-password" type="password" name="current_password" autocomplete="current-password" required>@error('current_password')<p class="error">{{ $message }}</p>@enderror</div>
+    <div class="form-actions"><button class="btn" type="submit">Create account</button></div>
   </form>
 </details>
-<p class="muted small">Students register themselves; add librarians with <strong>Add librarian</strong>. Roles of existing accounts can't be changed here (whoever runs the server can, with <code>php artisan archiveit:role</code>).
+<p class="muted small">Students register themselves; add librarians and admins with <strong>Add staff</strong> (you confirm with your own password). Roles of existing accounts can't be changed here (whoever runs the server can, with <code>php artisan archiveit:role</code>).
   <strong>Librarian</strong>: adds, edits and publishes papers and manages programs. <strong>Admin</strong>: everything, including deleting papers, user accounts and the audit log.</p>
 @if ($users->isNotEmpty())
   <div class="table-wrap"><table>

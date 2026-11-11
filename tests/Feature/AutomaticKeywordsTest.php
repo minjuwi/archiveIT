@@ -62,6 +62,17 @@ class AutomaticKeywordsTest extends TestCase
         $this->assertSame(10, Keyword::count());   // "PRICE", "attendance", "iot" and the typed "sensors" are gone
     }
 
+    public function test_existing_papers_get_two_word_keywords_once(): void
+    {
+        $paper = $this->paper(['title' => 'Front Desk Booking App', 'abstract' => 'Small inns use a front desk screen for bookings.'], 'Lim, Ken', 'front, desk');
+
+        (require database_path('migrations/2026_11_11_000002_pick_two_word_keywords.php'))->up();
+
+        // "front desk" appears twice, so it is one keyword and its words are not used alone (see KeywordPickerTest).
+        $this->assertSame(['front desk', 'bookings', 'screen', 'inns'], $paper->fresh()->keywords->pluck('name')->all());
+        $this->assertSame(4, Keyword::count());   // the single "front" and "desk" are gone
+    }
+
     public function test_related_articles_share_words_not_keywords_closest_first(): void
     {
         // Each paper has its own keyword, so none shares one with the rice paper.

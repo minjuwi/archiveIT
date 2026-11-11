@@ -38,15 +38,29 @@ class KeywordPicker
         'day', 'week', 'month', 'year', 'campus', 'selected', 'build', 'built',
     ];
 
-    /** [in how many papers each word appears, how many papers there are], from every paper's title and abstract. */
+    /**
+     * [in how many papers each word and each two-word pair ("front desk") appears, how many papers there are],
+     * from every paper's title and abstract.
+     */
     public static function corpus(): array
     {
         $papersWith = [];
         $total = 0;
         foreach (Paper::query()->select(['id', 'title', 'abstract'])->cursor() as $paper) {
             $total++;
-            foreach (array_unique(array_column(self::tokens($paper->title . "\n" . $paper->abstract), 0)) as $stem) {
-                $papersWith[$stem] = ($papersWith[$stem] ?? 0) + 1;
+            $found = [];
+            foreach ([(string) $paper->title, (string) $paper->abstract] as $text) { // no pair across title and abstract
+                $previous = null;
+                foreach (self::tokens($text) as [$stem, , , , $joined]) {
+                    $found[$stem] = true;
+                    if ($joined && $previous !== null) {
+                        $found["{$previous} {$stem}"] = true;
+                    }
+                    $previous = $stem;
+                }
+            }
+            foreach (array_keys($found) as $key) {
+                $papersWith[$key] = ($papersWith[$key] ?? 0) + 1;
             }
         }
 
@@ -54,19 +68,26 @@ class KeywordPicker
     }
 
     /**
-     * Up to LIMIT keywords, best first, as [stem => keyword]. The stem identifies a keyword ("farmers" and "farmer"
-     * are one); the keyword is written as the paper writes it, in small letters unless it is a name ("Android", "IoT").
+     * Up to LIMIT keywords, best first, as [key => keyword]. The key is the word's stem, or two stems for a two-word
+     * keyword ("front desk"), so "farmers" and "farmer" are one keyword; the keyword is written as the paper writes
+     * it, in small letters unless it is a name ("Android", "IoT").
      *
-     * @param array<string, int> $papersWith in how many papers each stem appears
+     * Two words side by side become one keyword when they appear together twice in the paper (the title counts)
+     * or in at least two papers; they are then not used on their own, and an overlapping pair ("flood early" in
+     * "Flood Early Warning") is dropped. Pairs are scored like words; on a tie the longer keyword wins.
+     *
+     * @param array<string, int> $papersWith in how many papers each stem and pair appears
      */
     public static function pick(string $title, ?string $abstract, array $papersWith, int $total): array
     {
         $words = [];
-        $order = 0;
+        $pairs = [];
+        $at = 0; // position of each word in the title, then the abstract
         $titleWords = array_flip(array_column(self::tokens($title), 0));
         foreach ([[$title, 3, false], [(string) $abstract, 1, true]] as [$text, $weight, $inSentences]) {
-            foreach (self::tokens($text) as [$stem, $word, $sentenceStart, $capitalNeighbour]) {
-                $words[$stem] ??= ['count' => 0, 'first' => $order++, 'firstForm' => $word, 'forms' => [], 'name' => null];
+            $previous = null;
+            foreach (self::tokens($text) as [$stem, $word, $sentenceStart, $capitalNeighbour, $joined]) {
+                $words[$stem] ??= ['count' => 0, 'first' => $at, 'firstForm' => $word, 'forms' => [], 'name' => null];
                 $words[$stem]['count'] += $weight;
                 if ($word === mb_strtolower($word)) {
                     $words[$stem]['forms'][$word] = ($words[$stem]['forms'][$word] ?? 0) + 1;   // an ordinary word
@@ -76,27 +97,65 @@ class KeywordPicker
                     // the title repeated in the abstract ("presents Inventory Management for Small Retail Stores").
                     $words[$stem]['name'] ??= $word;
                 }
+                if ($joined && $previous !== null) {
+                    $pair = "{$previous} {$stem}";
+                    $pairs[$pair] ??= ['count' => 0, 'times' => 0, 'first' => $at - 1, 'parts' => [$previous, (string) $stem], 'at' => []];
+                    $pairs[$pair]['count'] += $weight;
+                    $pairs[$pair]['times']++;
+                    $pairs[$pair]['at'][] = $at - 1; // this pair covers the words at $at - 1 and $at
+                }
+                $previous = (string) $stem;
+                $at++;
             }
         }
 
         $ranked = [];
         foreach ($words as $stem => $w) {
-            $ranked[] = [(string) $stem, round($w['count'] * self::rarity((string) $stem, $papersWith, $total), 9), $w];
+            $ranked[] = [(string) $stem, round($w['count'] * self::rarity((string) $stem, $papersWith, $total), 9), $w['first'], null];
         }
-        usort($ranked, fn ($a, $b) => [$b[1], mb_strlen($b[0]), $a[2]['first']] <=> [$a[1], mb_strlen($a[0]), $b[2]['first']]);
+        foreach ($pairs as $pair => $p) {
+            if ($p['times'] >= 2 || ($papersWith[$pair] ?? 0) >= 2) {
+                $ranked[] = [$pair, round($p['count'] * self::rarity($pair, $papersWith, $total), 9), $p['first'], $p];
+            }
+        }
+        usort($ranked, fn ($a, $b) => [$b[1], mb_strlen($b[0]), $a[2]] <=> [$a[1], mb_strlen($a[0]), $b[2]]);
 
         $keywords = [];
-        foreach (array_slice($ranked, 0, self::LIMIT) as [$stem, , $w]) {
-            if ($forms = $w['forms']) {
-                // The way the paper writes it most often; on a tie the shorter one ("price" rather than "prices").
-                uksort($forms, fn ($x, $y) => [$w['forms'][$y], mb_strlen($x)] <=> [$w['forms'][$x], mb_strlen($y)]);
-                $keywords[$stem] = array_key_first($forms);
-            } else {
-                $keywords[$stem] = $w['name'] ?? mb_strtolower($w['firstForm']);
+        $inPairs = [];   // words already used inside a two-word keyword
+        $covered = [];   // positions of the words those keywords cover
+        foreach ($ranked as [$key, , , $pair]) {
+            if (count($keywords) >= self::LIMIT) {
+                break;
             }
+            if ($pair === null) {
+                if (! isset($inPairs[$key])) {
+                    $keywords[$key] = self::written($words[$key]);
+                }
+                continue;
+            }
+            [$first, $second] = $pair['parts'];
+            $positions = array_merge($pair['at'], array_map(fn ($i) => $i + 1, $pair['at']));
+            if (isset($keywords[$first]) || isset($keywords[$second]) || array_intersect_key(array_flip($positions), $covered)) {
+                continue; // one of its words is a keyword already, or it overlaps a chosen pair
+            }
+            $keywords[$key] = self::written($words[$first]) . ' ' . self::written($words[$second]);
+            $inPairs[$first] = $inPairs[$second] = true;
+            $covered += array_flip($positions);
         }
 
         return $keywords;
+    }
+
+    /** A word as the paper writes it most often in small letters (on a tie the shorter: "price", not "prices"), a name as written, or else in small letters. */
+    private static function written(array $word): string
+    {
+        if ($forms = $word['forms']) {
+            uksort($forms, fn ($x, $y) => [$word['forms'][$y], mb_strlen((string) $x)] <=> [$word['forms'][$x], mb_strlen((string) $y)]);
+
+            return (string) array_key_first($forms);
+        }
+
+        return $word['name'] ?? mb_strtolower($word['firstForm']);
     }
 
     /** [stem => weight] of a paper's topic words: (3 x times in the title + times in the abstract) x rarity. Used by RelatedPapers. */
@@ -122,8 +181,9 @@ class KeywordPicker
     }
 
     /**
-     * [stem, the word as written, starts a sentence?, next to another capitalised word in the same sentence?]
-     * for each topic word of $text; skipped words and numbers are left out.
+     * [stem, the word as written, starts a sentence?, next to another capitalised word in the same sentence?,
+     * right after the previous topic word (only spaces or a hyphen between)?] for each topic word of $text;
+     * skipped words and numbers are left out (and break a pair: "Grade 3 Pupils" has none).
      */
     private static function tokens(string $text): array
     {
@@ -132,22 +192,25 @@ class KeywordPicker
         preg_match_all('/[\p{L}\p{N}]+/u', $text, $m, PREG_OFFSET_CAPTURE);
         $all = $m[0];
         $starts = [];
-        $end = 0;
+        $ends = [];
         foreach ($all as $i => [$word, $at]) {
-            $starts[$i] = $i === 0 || preg_match('/[.!?]/', substr($text, $end, $at - $end)) === 1;
-            $end = $at + strlen($word);
+            $starts[$i] = $i === 0 || preg_match('/[.!?]/', substr($text, $ends[$i - 1], $at - $ends[$i - 1])) === 1;
+            $ends[$i] = $at + strlen($word);
         }
         // A capital that is more than the start of a sentence ("The" is not one).
         $capital = fn (int $j) => isset($all[$j]) && ! $starts[$j] && preg_match('/^\p{Lu}/u', $all[$j][0]) === 1;
 
         $tokens = [];
-        foreach ($all as $i => [$word]) {
+        $kept = null; // the previous topic word
+        foreach ($all as $i => [$word, $at]) {
             $lower = mb_strtolower($word);
             $stem = TitleCheck::stem($lower);
             if (mb_strlen($stem) < 2 || ctype_digit($stem) || isset($skip[$lower]) || isset($skip[$stem])) {
                 continue;
             }
-            $tokens[] = [$stem, $word, $starts[$i], ($capital($i - 1) && ! $starts[$i]) || $capital($i + 1)];
+            $joined = $kept === $i - 1 && preg_match('/^[\s\x{00A0}-]+$/u', substr($text, $ends[$i - 1], $at - $ends[$i - 1])) === 1;
+            $tokens[] = [$stem, $word, $starts[$i], ($capital($i - 1) && ! $starts[$i]) || $capital($i + 1), $joined];
+            $kept = $i;
         }
 
         return $tokens;

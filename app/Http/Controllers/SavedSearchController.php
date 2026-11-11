@@ -20,7 +20,8 @@ class SavedSearchController extends Controller
         ksort($params);
         // Compared in PHP: Postgres cannot use = on json columns.
         if (! $user->savedSearches()->get()->contains(fn ($s) => collect($s->params)->sortKeys()->all() == $params)) {
-            $user->savedSearches()->create(['params' => $params, 'name' => mb_substr(SavedSearch::describe($params), 0, 120), 'alerts' => true, 'last_checked_at' => now(), 'last_seen_at' => now()]);
+            // No email alerts: the live site cannot send email. New matches show up on My library instead.
+            $user->savedSearches()->create(['params' => $params, 'name' => mb_substr(SavedSearch::describe($params), 0, 120), 'alerts' => false, 'last_checked_at' => now(), 'last_seen_at' => now()]);
             Cache::forget(User::alertsCacheKey($user->id));
         }
 
@@ -35,14 +36,6 @@ class SavedSearchController extends Controller
         Cache::forget(User::alertsCacheKey($search->user_id));
 
         return redirect($search->url());
-    }
-
-    public function toggle(Request $request, SavedSearch $search)
-    {
-        abort_unless($search->user_id === $request->user()->id, 404);
-        $search->update(['alerts' => ! $search->alerts, 'last_checked_at' => now()]);
-
-        return back()->with('status', $search->alerts ? 'Email alerts turned on.' : 'Email alerts turned off.');
     }
 
     public function destroy(Request $request, SavedSearch $search)
