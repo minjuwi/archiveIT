@@ -33,9 +33,10 @@ class TopBarTest extends TestCase
         $student = $this->user('student', ['name' => 'Ana Santos', 'email' => 'ana@example.com']);
         $x = $this->dom($this->actingAs($student)->get('/')->getContent());
 
-        // The bar itself: Browse papers first, then plain links; no account actions.
-        $this->assertSame('browse', $x->query('//nav[@id="main-nav"]/*[1]')->item(0)->getAttribute('id'));
-        $this->assertSame(['Authors', 'My library'], $this->texts($x, '//nav[@id="main-nav"]/a'));
+        // The bar itself: My library first, then Authors, then the Browse papers menu; no account actions.
+        $this->assertSame(['My library', 'Authors'], $this->texts($x, '//nav[@id="main-nav"]/a'));
+        $this->assertSame(['My library'], $this->texts($x, '//nav[@id="main-nav"]/*[1]'));
+        $this->assertSame('browse', $x->query('//nav[@id="main-nav"]/*[3]')->item(0)->getAttribute('id'));
 
         // One account button with the first name; the person, Change password and Sign out inside it.
         $this->assertSame(['Ana ▾'], $this->texts($x, '//nav[@id="main-nav"]//button[contains(@class, "account-btn")]'));
@@ -62,6 +63,9 @@ class TopBarTest extends TestCase
     {
         $x = $this->dom($this->get('/')->getContent());
         $this->assertSame(['Sign in'], $this->texts($x, '//nav[@id="main-nav"]/a[contains(@class, "nav-btn-gold")]'));
+        // No My library for visitors: Authors, then the Browse papers menu, then Sign in.
+        $this->assertSame(['Authors'], $this->texts($x, '//nav[@id="main-nav"]/*[1]'));
+        $this->assertSame('browse', $x->query('//nav[@id="main-nav"]/*[2]')->item(0)->getAttribute('id'));
         $this->assertCount(0, $x->query('//*[@id="account-menu"]'));
 
         // Not on the sign-in page itself.

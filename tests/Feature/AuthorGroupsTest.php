@@ -32,6 +32,66 @@ class AuthorGroupsTest extends TestCase
         $this->assertStringNotContainsString('Hidden, Person', $html);
     }
 
+    /** Three published papers (2025, 2023, 2022) and a draft, for the search and sort tests. */
+    private function authorsAndPapers(): void
+    {
+        $this->paper(['title' => 'Mobile Price Monitoring App', 'year' => 2025], "Santos, Rhea\nCruz, Jan Michael", 'mobile');
+        $this->paper(['title' => 'Library Book Tracker', 'year' => 2023], 'Santos, Maria', 'library');
+        $this->paper(['title' => 'Flood Early Warning System', 'year' => 2022], "Reyes, Ana\nGarcia, Ben", 'iot');
+        $this->paper(['title' => 'Unfinished Draft Study', 'year' => 2025, 'published' => false, 'status' => 'draft'], 'Santos, Hidden', 'draft');
+    }
+
+    public function test_the_authors_page_has_a_search_box_and_a_sort_bar(): void
+    {
+        $this->authorsAndPapers();
+
+        $this->get('/browse/all/authors')->assertOk()
+            ->assertSee('<input id="author-q" type="search" name="q"', false)
+            ->assertSee('Sort by')->assertSee('A to Z');
+    }
+
+    public function test_searching_a_name_finds_that_authors_papers_with_the_words_in_any_order(): void
+    {
+        $this->authorsAndPapers();
+
+        // One word: both Santos papers (never the draft), the matching names in bold.
+        $html = $this->get('/browse/all/authors?q=santos')->assertOk()->getContent();
+        $this->assertSame(2, substr_count($html, 'class="author-group"'));
+        $this->assertStringContainsString('Mobile Price Monitoring App', $html);
+        $this->assertStringContainsString('Library Book Tracker', $html);
+        $this->assertStringNotContainsString('Flood Early Warning System', $html);
+        $this->assertStringNotContainsString('Santos, Hidden', $html);
+        $this->assertStringContainsString('<strong>Santos, Rhea</strong>', $html);
+        $this->assertStringNotContainsString('<strong>Cruz, Jan Michael</strong>', $html);
+        $this->assertStringContainsString('2 papers', $html);
+
+        // First name and surname, in either order, find only Rhea Santos.
+        foreach (['rhea santos', 'Santos, Rhea'] as $q) {
+            $html = $this->get('/browse/all/authors?' . http_build_query(['q' => $q]))->assertOk()->getContent();
+            $this->assertSame(1, substr_count($html, 'class="author-group"'));
+            $this->assertStringContainsString('Mobile Price Monitoring App', $html);
+        }
+
+        $this->get('/browse/all/authors?q=zzz')->assertOk()->assertSee('No author matches');
+    }
+
+    public function test_the_authors_page_sorts_newest_first_or_a_to_z_by_first_author(): void
+    {
+        $this->authorsAndPapers();
+
+        // Newest first by default.
+        $this->assertMatchesRegularExpression('/Mobile Price Monitoring App.*Library Book Tracker.*Flood Early Warning System/s', $this->get('/browse/all/authors')->getContent());
+
+        // A to Z by the first author's surname: Reyes, Ana / Santos, Maria / Santos, Rhea.
+        $this->assertMatchesRegularExpression('/Flood Early Warning System.*Library Book Tracker.*Mobile Price Monitoring App/s', $this->get('/browse/all/authors?sort=az')->getContent());
+
+        // Sorting keeps the search, and the sort links keep it too.
+        $html = $this->get('/browse/all/authors?q=santos&sort=az')->getContent();
+        $this->assertMatchesRegularExpression('/Library Book Tracker.*Mobile Price Monitoring App/s', $html);
+        $this->assertStringNotContainsString('Flood Early Warning System', $html);
+        $this->assertStringContainsString('href="http://localhost/browse/all/authors?q=santos"', $html);   // "Newest", search kept
+    }
+
     public function test_the_admin_has_no_authors_page_any_more(): void
     {
         $admin = $this->user('admin');

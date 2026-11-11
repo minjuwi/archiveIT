@@ -27,6 +27,12 @@
       <nav class="nav" id="main-nav" aria-label="Main">
         @php($programs = \App\Models\Program::orderBy('name')->get())
         @php($onAuthPage = request()->routeIs('login', 'admin.login', 'register'))
+        {{-- Order: My library (signed in), Authors, Browse papers, then the staff button and account menu or Sign in. --}}
+        @auth
+          @php($newMatches = auth()->user()->newSearchMatches())
+          <a href="{{ route('library.index') }}">My library @if ($newMatches)<span class="nav-badge" title="{{ $newMatches }} new {{ Str::plural('paper', $newMatches) }} match your saved searches">{{ $newMatches }}</span>@endif</a>
+        @endauth
+        <a href="{{ route('browse.authors') }}">Authors</a>
         @if ($onAuthPage)
           <a href="{{ route('home') }}">Browse papers</a>
         @else
@@ -56,10 +62,7 @@
           </div>
         </div>
         @endif
-        <a href="{{ route('browse.authors') }}">Authors</a>
         @auth
-          @php($newMatches = auth()->user()->newSearchMatches())
-          <a href="{{ route('library.index') }}">My library @if ($newMatches)<span class="nav-badge" title="{{ $newMatches }} new {{ Str::plural('paper', $newMatches) }} match your saved searches">{{ $newMatches }}</span>@endif</a>
           {{-- Staff get an outlined button to the admin panel; Change password and Sign out are in the account menu. --}}
           @if (auth()->user()->isStaff())<a class="nav-btn" href="{{ route('admin.dashboard') }}">{{ auth()->user()->isAdmin() ? 'Admin' : 'Manage papers' }}</a>@endif
           @include('partials.account-menu')
