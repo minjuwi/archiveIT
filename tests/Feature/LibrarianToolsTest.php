@@ -22,8 +22,8 @@ class LibrarianToolsTest extends TestCase
             ->assertSee('Needs attention')->assertSee('Incomplete Paper Title')->assertDontSee('Complete Paper Title');
         $this->actingAs($lib)->get('/admin/papers?attention=1')->assertOk()
             ->assertSee('Incomplete Paper Title')->assertDontSee('Complete Paper Title')
-            ->assertSee('Missing: PDF, abstract, keywords, program, adviser');
-        $this->assertSame([], $complete->fresh()->loadCount('keywords')->missingItems());
+            ->assertSee('Missing: PDF, abstract, program, adviser');   // keywords are picked automatically, so never "missing"
+        $this->assertSame([], $complete->fresh()->missingItems());
     }
 
     public function test_a_likely_duplicate_needs_confirming(): void

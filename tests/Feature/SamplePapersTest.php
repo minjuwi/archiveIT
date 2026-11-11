@@ -18,7 +18,7 @@ class SamplePapersTest extends TestCase
     {
         Storage::fake('local');
         $it = Program::create(['name' => 'Bachelor of Science in Information Technology', 'slug' => 'bsit']);
-        $real = $this->paper(['title' => 'A Real Paper That Must Stay'], 'Manalo, Kevin', 'web application'); // shares an author and a keyword with the samples
+        $real = $this->paper(['title' => 'A Real Paper That Must Stay'], 'Manalo, Kevin', 'web application'); // shares an author with the samples
 
         $this->artisan('archiveit:sample-papers')->assertSuccessful();
         $samples = Paper::whereKeyNot($real->id)->get();
@@ -31,6 +31,9 @@ class SamplePapersTest extends TestCase
         $this->assertStringContainsString('not a real study', $care->full_text);
         $this->assertStringStartsWith('Barangay health workers still record', $care->abstract);
         $this->assertSame(['Manalo, Kevin', 'Dizon, Patricia Mae', 'Lacson, Jerome'], $care->authors->pluck('name')->all());
+        // Keywords are picked from the title and abstract like any other paper's, not the sample's typed list.
+        $this->assertCount(5, $care->keywords);
+        $this->assertNotContains('web application', $care->keywords->pluck('name')->all());
         Storage::disk('local')->assertExists($care->pdf_path);
 
         $this->artisan('archiveit:sample-papers')->assertSuccessful();          // running it again adds nothing
@@ -40,7 +43,7 @@ class SamplePapersTest extends TestCase
         $this->assertSame([$real->id], Paper::pluck('id')->all());
         Storage::disk('local')->assertMissing($care->pdf_path);
         $this->assertTrue(Author::where('name', 'Manalo, Kevin')->exists());    // the real paper still uses these
-        $this->assertTrue(Keyword::where('name', 'web application')->exists());
+        $this->assertSame(['web application'], Keyword::pluck('name')->all());   // the samples' keywords went with them
         $this->assertFalse(Author::where('name', 'Lacson, Jerome')->exists());  // only the samples used this one
     }
 }

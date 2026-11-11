@@ -200,7 +200,8 @@ tr:last-child td { border-bottom: 0; }
 .demo-note { margin: 0 0 1.25rem; padding: .65rem .85rem; background: var(--gold-soft); border-left: 4px solid var(--gold); font-size: .875rem; }
 .admin-shell { display: grid; grid-template-columns: 230px minmax(0, 1fr); min-height: 100dvh; }
 .admin-main { min-width: 0; }
-.admin-shell .side { min-height: 100%; }
+/* The admin menu stays in view while the page scrolls; a very short window scrolls the menu itself. */
+.admin-shell .side { position: sticky; top: 0; align-self: start; height: 100vh; height: 100dvh; overflow-y: auto; }
 .admin-shell .search-inline { width: 100%; }
 .admin-shell .table-wrap { max-width: 100%; }
 button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
@@ -258,7 +259,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .search .btn { width: 100%; text-align: center; }
   .field-row { grid-template-columns: 1fr; }
   .admin-shell { grid-template-columns: 1fr; }
-  .admin-shell .side { display: flex; align-items: center; flex-wrap: wrap; min-height: 0; padding: .5rem 1rem; }
+  .admin-shell .side { display: flex; align-items: center; flex-wrap: wrap; min-height: 0; padding: .5rem 1rem; position: static; height: auto; overflow: visible; }
   .admin-shell .side-brand { padding: 0 1rem 0 0; }
   .admin-shell .side nav { display: flex; flex-wrap: wrap; }
   .admin-shell .side nav a { border-left: 0; padding: .5rem .75rem; min-height: 44px; }

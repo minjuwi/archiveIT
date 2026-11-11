@@ -114,9 +114,10 @@ class SamplePapers extends Command
             $attrs = array_merge($attrs, PaperUpload::attrs(new UploadedFile($file, Str::slug($title) . '.pdf', 'application/pdf', null, true), null, $attrs));
             @unlink($file);
             try {
-                $paper = DB::transaction(function () use ($attrs, $authors, $keywords) {
+                $paper = DB::transaction(function () use ($attrs, $authors) {
                     $paper = Paper::create($attrs);
-                    $paper->syncNames(implode("\n", $authors), $keywords);
+                    $paper->syncAuthors(implode("\n", $authors));
+                    $paper->pickKeywords(); // like any paper; the typed list only goes into the sample manuscript
 
                     return $paper;
                 });

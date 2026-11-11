@@ -41,7 +41,6 @@
       <span id="abstract-status" class="muted small" role="status"></span>
     </p>
   </div>
-  <div class="field"><label for="keywords">Keywords <span class="muted">Separated by commas</span></label><input id="keywords" name="keywords" value="{{ old('keywords', $paper?->keywords->pluck('name')->join(', ')) }}"></div>
   <div class="field"><label for="cites">Papers cited by this paper <span class="muted">Optional. Hold Ctrl or Cmd to pick several. Citations are also found automatically from the PDF text.</span></label>
     <select id="cites" name="cites[]" multiple size="5">
       @foreach ($allPapers as $p)@continue($paper && $p->id === $paper->id)<option value="{{ $p->id }}" @selected(in_array($p->id, old('cites', $paper?->cites->pluck('id')->all() ?? [])))>{{ $p->title }} ({{ $p->year }})</option>@endforeach

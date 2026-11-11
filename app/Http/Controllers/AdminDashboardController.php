@@ -18,7 +18,7 @@ class AdminDashboardController extends Controller
             'keywords' => Stats::topKeywords(),
             'mostViewed' => Stats::mostViewed(),
             // The librarian's to-do list: incomplete records, newest first.
-            'attention' => Paper::needsAttention()->withCount('keywords')->latestFirst()->limit(8)->get(),
+            'attention' => Paper::needsAttention()->latestFirst()->limit(8)->get(),
             'attentionCount' => Paper::needsAttention()->count(),
             // The audit log is for admins only, so librarians do not get the recent-activity list.
             'recent' => auth()->user()->isAdmin() ? AuditLog::with('user')->latest('id')->limit(8)->get() : collect(),

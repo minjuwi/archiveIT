@@ -44,8 +44,8 @@ class AuthorGroupsTest extends TestCase
         $this->actingAs($admin)->delete("/admin/authors/{$author->id}")->assertNotFound();
         $this->assertSame('Lim, Ken', $author->fresh()->name);
 
-        // Keywords keep their page, and the admin menu no longer links to Authors.
-        $html = $this->actingAs($admin)->get('/admin/keywords')->assertOk()->getContent();
+        // The admin menu no longer links to Authors.
+        $html = $this->actingAs($admin)->get('/admin/papers')->assertOk()->getContent();
         $this->assertStringNotContainsString('admin/authors', $html);
     }
 }

@@ -29,7 +29,7 @@
   </form>
 </details>
 <p class="muted small">Students register themselves; add librarians with <strong>Add librarian</strong>. Roles of existing accounts can't be changed here (whoever runs the server can, with <code>php artisan archiveit:role</code>).
-  <strong>Librarian</strong>: adds, edits and publishes papers and manages programs and keywords. <strong>Admin</strong>: everything, including deleting papers, user accounts and the audit log.</p>
+  <strong>Librarian</strong>: adds, edits and publishes papers and manages programs. <strong>Admin</strong>: everything, including deleting papers, user accounts and the audit log.</p>
 @if ($users->isNotEmpty())
   <div class="table-wrap"><table>
     <thead><tr><th>Name</th><th>Program</th><th>Role</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead>

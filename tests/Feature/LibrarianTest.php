@@ -16,7 +16,7 @@ class LibrarianTest extends TestCase
     public function test_librarians_manage_the_collection(): void
     {
         $lib = $this->user('librarian');
-        foreach (['/admin/dashboard', '/admin/papers', '/admin/papers/new', '/admin/programs', '/admin/keywords'] as $url) {
+        foreach (['/admin/dashboard', '/admin/papers', '/admin/papers/new', '/admin/programs'] as $url) {
             $this->actingAs($lib)->get($url)->assertOk();
         }
 

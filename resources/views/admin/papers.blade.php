@@ -13,7 +13,7 @@
   </div>
 </div>
 @if ($term)<p class="muted small">Showing results for “{{ $term }}”. <a href="{{ route('admin.papers.index') }}">Clear search</a></p>@endif
-@if ($attention)<p class="notice">Showing papers that <strong>need attention</strong>: missing a PDF, abstract, keywords, program or adviser. <a href="{{ route('admin.papers.index') }}">Show all papers</a></p>@endif
+@if ($attention)<p class="notice">Showing papers that <strong>need attention</strong>: missing a PDF, abstract, program or adviser. <a href="{{ route('admin.papers.index') }}">Show all papers</a></p>@endif
 @if ($papers->isNotEmpty())
   <div class="table-wrap"><table>
     <thead><tr><th>Title</th><th>Type</th><th>Year</th><th>Status</th><th>Views</th><th>Downloads</th><th><span class="sr-only">Actions</span></th></tr></thead>

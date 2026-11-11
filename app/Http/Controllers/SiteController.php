@@ -125,7 +125,7 @@ class SiteController extends Controller
     public function related(Paper $paper)
     {
         $this->visible($paper);
-        return $this->list("Related to: {$paper->title}", 'Papers that share keywords with it.', $paper->relatedQuery());
+        return $this->list("Related to: {$paper->title}", 'Papers on the closest topics, best match first.', $paper->relatedQuery());
     }
 
     public function versions(Paper $paper)

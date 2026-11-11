@@ -19,7 +19,7 @@ class AdminController extends Controller
     {
         $term = trim((string) $request->query('q', ''));
         $attention = $request->boolean('attention'); // the dashboard's "Needs attention" link
-        $papers = Paper::with('authors')->withCount('keywords')
+        $papers = Paper::with('authors')
             ->when($term !== '', fn ($q) => $q->whereRaw('LOWER(papers.title) LIKE ?', [Paper::needle($term)]))
             ->when($attention, fn ($q) => $q->needsAttention())
             ->latestFirst()->paginate(20)->withQueryString();
@@ -70,7 +70,6 @@ class AdminController extends Controller
             'year' => 'required|integer|between:1900,2100',
             'program_id' => 'nullable|integer|exists:programs,id',
             'abstract' => 'nullable|string',
-            'keywords' => 'nullable|string',
             'pdf' => 'nullable|file|mimes:pdf|max:20480',
             'cites' => 'nullable|array',
             'cites.*' => 'integer|exists:papers,id',
@@ -106,7 +105,8 @@ class AdminController extends Controller
 
         DB::transaction(function () use (&$paper, $attrs, $data, $request) {
             $paper = $paper ? tap($paper)->update($attrs) : Paper::create($attrs);
-            $paper->syncNames($data['authors'], $data['keywords'] ?? '');
+            $paper->syncAuthors($data['authors']);
+            $paper->pickKeywords(); // from the title and abstract, so after they are saved
             $paper->cites()->sync(array_values(array_diff($request->input('cites', []), [$paper->id])));
             $paper->autoCite();
         });

@@ -10,7 +10,7 @@
 @if ($attention->isNotEmpty())
 <section class="panel">
   <h2>Needs attention</h2>
-  <p class="muted small">Papers missing a PDF, abstract, keywords, program or adviser. Fill these in so the papers are complete and easy to find.</p>
+  <p class="muted small">Papers missing a PDF, abstract, program or adviser. Fill these in so the papers are complete and easy to find.</p>
   <div class="table-wrap"><table>
     <thead><tr><th>Paper</th><th>Missing</th><th><span class="sr-only">Fix</span></th></tr></thead>
     <tbody>

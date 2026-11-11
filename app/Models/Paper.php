@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Services\KeywordPicker;
+use App\Services\RelatedPapers;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -107,8 +109,7 @@ class Paper extends Model
             ->whereNull('papers.pdf_path')
             ->orWhereNull('papers.abstract')->orWhere('papers.abstract', '')
             ->orWhereNull('papers.program_id')
-            ->orWhereNull('papers.adviser')->orWhere('papers.adviser', '')
-            ->orWhereDoesntHave('keywords'));
+            ->orWhereNull('papers.adviser')->orWhere('papers.adviser', '')); // keywords are automatic, so never missing
     }
 
     /** What is missing, in words: ["PDF", "keywords", ...]. Needs keywords loaded or counted. */
@@ -117,7 +118,6 @@ class Paper extends Model
         return array_keys(array_filter([
             'PDF' => ! $this->pdf_path,
             'abstract' => blank($this->abstract),
-            'keywords' => isset($this->keywords_count) ? ! $this->keywords_count : $this->keywords->isEmpty(),
             'program' => ! $this->program_id,
             'adviser' => blank($this->adviser),
         ]));
@@ -155,21 +155,33 @@ class Paper extends Model
         return $this->type === 'thesis' ? 'Thesis' : 'Capstone project';
     }
 
-    /** Sync one-per-line authors / comma-separated keywords, keeping the entered order. */
-    public function syncNames(string $authors, string $keywords): void
+    /** One author per line, keeping the typed order. */
+    public function syncAuthors(string $authors): void
     {
         // Surrounding and repeated spaces (including no-break spaces pasted from Word or a PDF) never become part of a name.
         $clean = fn (string $name) => trim(preg_replace('/[\s\x{00A0}]+/u', ' ', $name) ?? $name);
-
-        foreach ([[$authors, '/\R/', Author::class, 'authors'], [$keywords, '/,/', Keyword::class, 'keywords']] as [$text, $split, $model, $rel]) {
-            $ids = [];
-            foreach (collect(preg_split($split, $text))->map($clean)->filter() as $name) {
-                $slug = Str::slug($name) ?: substr(sha1($name), 0, 12);
-                $id = $model::firstOrCreate(['slug' => $slug], ['name' => $name])->id;
-                $ids[$id] ??= ['position' => count($ids)]; // a repeat ("IoT" after "iot") keeps the first one's place
-            }
-            $this->$rel()->sync($ids);
+        $ids = [];
+        foreach (collect(preg_split('/\R/', $authors))->map($clean)->filter() as $name) {
+            $slug = Str::slug($name) ?: substr(sha1($name), 0, 12);
+            $ids[Author::firstOrCreate(['slug' => $slug], ['name' => $name])->id] ??= ['position' => count($ids)]; // a repeat keeps its first place
         }
+        $this->authors()->sync($ids);
+    }
+
+    /**
+     * Keywords are picked by ArchiveIT from the title and abstract (see KeywordPicker); staff do not type them.
+     * Keywords no paper uses any more are removed. $corpus: KeywordPicker::corpus(), when doing many papers at once.
+     */
+    public function pickKeywords(?array $corpus = null): void
+    {
+        [$papersWith, $total] = $corpus ?? KeywordPicker::corpus();
+        $ids = [];
+        foreach (KeywordPicker::pick((string) $this->title, $this->abstract, $papersWith, $total) as $stem => $name) {
+            $slug = Str::slug((string) $stem) ?: substr(sha1((string) $stem), 0, 12);
+            $ids[Keyword::firstOrCreate(['slug' => $slug], ['name' => $name])->id] ??= ['position' => count($ids)];
+        }
+        $this->keywords()->sync($ids);
+        Keyword::doesntHave('papers')->delete();
     }
 
     // ---- Scholar-style features -------------------------------------------------
@@ -189,15 +201,16 @@ class Paper extends Model
         return preg_replace('/[^a-z0-9]+/', '', mb_strtolower($title)) ?: substr(sha1($title), 0, 16);
     }
 
-    /** Papers that share keywords with this one, most shared first. */
+    /** Published papers on the closest topics, best match first (see RelatedPapers). No keyword has to be shared. */
     public function relatedQuery(): Builder
     {
-        $ids = $this->keywords()->pluck('keywords.id');
+        $ids = RelatedPapers::for($this);
+        if (! $ids) {
+            return static::query()->whereRaw('1 = 0');
+        }
 
-        return static::query()->published()->where('papers.id', '!=', $this->id)
-            ->whereHas('keywords', fn ($q) => $q->whereIn('keywords.id', $ids))
-            ->withCount(['keywords as shared_keywords' => fn ($q) => $q->whereIn('keywords.id', $ids)])
-            ->orderByDesc('shared_keywords');
+        return static::query()->published()->whereIn('papers.id', $ids)
+            ->orderByRaw('CASE papers.id ' . str_repeat('WHEN ? THEN ? ', count($ids)) . 'END', array_merge(...array_map(fn ($id, $i) => [$id, $i], $ids, array_keys($ids))));
     }
 
     /** Link papers automatically when one paper's PDF text mentions another paper's title. */

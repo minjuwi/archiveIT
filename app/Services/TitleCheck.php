@@ -83,8 +83,8 @@ class TitleCheck
         return array_slice($found, 0, $limit);
     }
 
-    /** "prices" -> "price", "studies" -> "study"; "analysis", "status" and "business" stay as they are. */
-    private static function stem(string $word): string
+    /** "prices" -> "price", "studies" -> "study"; "analysis", "status" and "business" stay as they are. Also used by KeywordPicker. */
+    public static function stem(string $word): string
     {
         if (mb_strlen($word) > 4 && str_ends_with($word, 'ies')) {
             return mb_substr($word, 0, -3) . 'y';

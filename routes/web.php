@@ -12,7 +12,6 @@ use App\Http\Controllers\LibraryController;
 use App\Http\Controllers\SavedSearchController;
 use App\Http\Controllers\SiteController;
 use App\Http\Controllers\SystemController;
-use App\Http\Controllers\TaxonomyController;
 use App\Http\Controllers\TitleCheckController;
 use App\Http\Controllers\UserController;
 use App\Http\Middleware\EnsureAdmin;
@@ -111,13 +110,8 @@ Route::prefix('admin')->name('admin.')->middleware(EnsureStaff::class)->group(fu
         Route::delete('programs/{program}', 'deleteProgram')->name('programs.destroy');
     });
 
-    // Keywords only: authors have no admin page (a wrong author name is fixed by editing the paper).
-    Route::controller(TaxonomyController::class)->whereIn('kind', ['keywords'])->group(function () {
-        Route::get('{kind}', 'index')->name('taxonomy.index');
-        Route::put('{kind}/{id}', 'rename')->whereNumber('id')->name('taxonomy.rename');
-        Route::post('{kind}/{id}/merge', 'merge')->whereNumber('id')->name('taxonomy.merge');
-        Route::delete('{kind}/{id}', 'destroy')->whereNumber('id')->name('taxonomy.destroy');
-    });
+    // No Keywords or Authors pages: ArchiveIT picks keywords from each paper's title and abstract,
+    // and a wrong author name is fixed by editing the paper.
 
     Route::middleware(EnsureAdmin::class)->group(function () {
         Route::get('users', [UserController::class, 'index'])->name('users.index');

@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\AuditLog;
-use App\Models\Keyword;
 use App\Models\Paper;
 use App\Services\Similarity;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -17,7 +16,7 @@ class AdminToolsTest extends TestCase
     {
         $admin = $this->user('admin');
         $this->paper();
-        foreach (['/admin/dashboard', '/admin/papers', '/admin/audit', '/admin/keywords', '/admin/users', '/admin/programs'] as $url) {
+        foreach (['/admin/dashboard', '/admin/papers', '/admin/audit', '/admin/users', '/admin/programs'] as $url) {
             $this->actingAs($admin)->get($url)->assertOk();
         }
         $this->actingAs($this->user('student'))->get('/admin/dashboard')->assertForbidden();
@@ -28,26 +27,6 @@ class AdminToolsTest extends TestCase
         $admin = $this->user('admin');
         $this->actingAs($admin)->get('/admin/import')->assertNotFound();
         $this->actingAs($admin)->get('/admin/dashboard')->assertDontSee('Bulk import');
-    }
-
-    public function test_merge_rename_and_delete_keywords(): void
-    {
-        $admin = $this->user('admin');
-        $a = $this->paper([], 'Lim, Ken', 'IoT, sensors');
-        $this->paper(['title' => 'Second Paper Title'], 'Lim, Ken', 'Internet of Things');
-        $iot = Keyword::where('name', 'IoT')->first();
-        $long = Keyword::where('name', 'Internet of Things')->first();
-
-        $this->actingAs($admin)->post("/admin/keywords/{$long->id}/merge", ['into' => 'IoT'])->assertRedirect();
-        $this->assertNull(Keyword::find($long->id));
-        $this->assertSame(2, $iot->papers()->count());
-
-        $this->actingAs($admin)->put("/admin/keywords/{$iot->id}", ['name' => 'Internet of Things (IoT)'])->assertRedirect();
-        $this->assertSame('internet-of-things-iot', $iot->fresh()->slug);
-
-        $this->actingAs($admin)->delete("/admin/keywords/{$iot->id}")->assertSessionHasErrors('name'); // still used
-        $this->actingAs($admin)->post("/admin/keywords/{$iot->id}/merge", ['into' => 'Nobody'])->assertSessionHasErrors('name');
-        $this->assertSame(2, $a->keywords()->count());
     }
 
     public function test_admin_form_saves_access_and_embargo_and_logs(): void
