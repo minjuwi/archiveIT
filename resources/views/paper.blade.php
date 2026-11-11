@@ -13,7 +13,7 @@
     @if ($paper->program)<a href="{{ route('browse.program', $paper->program->slug) }}">{{ $paper->program->name }}</a>@endif
   </p>
   <h1>{{ $paper->title }}</h1>
-  <p class="paper-authors">@foreach ($paper->authors as $a)<a href="{{ route('author', $a->slug) }}">{{ $a->name }}</a>{{ $loop->last ? '' : ', ' }}@endforeach</p>
+  <p class="paper-authors">@foreach ($paper->authorsAtoZ() as $a)<a href="{{ route('author', $a->slug) }}">{{ $a->name }}</a>{{ $loop->last ? '' : ', ' }}@endforeach</p>
   <dl class="facts">
     @if ($paper->adviser)<div><dt>Adviser</dt><dd>{{ $paper->adviser }}</dd></div>@endif
     <div><dt>Year</dt><dd>{{ $paper->year }}</dd></div>

@@ -16,8 +16,8 @@
           @foreach ($programs as $p)<option value="{{ $p->slug }}" @selected(($params['program'] ?? '') === $p->slug)>{{ $p->name }}</option>@endforeach</select></div>
     </div>
     <div class="field-row">
-      <div class="field"><label for="from">Published from year</label><input id="from" type="number" name="from" min="1900" max="2100" value="{{ $params['from'] ?? '' }}"></div>
-      <div class="field"><label for="to">to year</label><input id="to" type="number" name="to" min="1900" max="2100" value="{{ $params['to'] ?? '' }}"></div>
+      <div class="field"><label for="from">Published from year</label><select id="from" name="from"><option value="">Any year</option>@foreach ($years as $y)<option value="{{ $y }}" @selected(($params['from'] ?? null) == $y)>{{ $y }}</option>@endforeach</select></div>
+      <div class="field"><label for="to">to year</label><select id="to" name="to"><option value="">Any year</option>@foreach ($years as $y)<option value="{{ $y }}" @selected(($params['to'] ?? null) == $y)>{{ $y }}</option>@endforeach</select></div>
     </div>
     <div class="field"><label for="sort">Sort by</label>
       <select id="sort" name="sort">

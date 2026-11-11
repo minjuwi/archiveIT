@@ -22,14 +22,25 @@ class AuthorGroupsTest extends TestCase
 
         $html = $this->get('/browse/all/authors')->assertOk()->getContent();
 
-        // Newest paper first; each paper's authors right under its title, in the order they were entered.
-        $this->assertMatchesRegularExpression('/Mobile Price Monitoring App.*Santos, Rhea.*Cruz, Jan Michael.*Flood Early Warning System.*Reyes, Ana.*Garcia, Ben/s', $html);
+        // Newest paper first; each group's names first (A to Z), then its paper's title.
+        $this->assertMatchesRegularExpression('/Cruz, Jan Michael.*Santos, Rhea.*Mobile Price Monitoring App.*Garcia, Ben.*Reyes, Ana.*Flood Early Warning System/s', $html);
         // The title opens the paper; each name still opens that author's own page.
         $this->assertStringContainsString('href="' . route('papers.show', $newer) . '"', $html);
         $this->assertStringContainsString('href="' . route('author', 'santos-rhea') . '"', $html);
         // Unpublished papers and their authors stay hidden.
         $this->assertStringNotContainsString('Unfinished Draft Study', $html);
         $this->assertStringNotContainsString('Hidden, Person', $html);
+    }
+
+    public function test_each_group_shows_the_names_first_and_the_paper_title_small_under_them(): void
+    {
+        $paper = $this->paper(['title' => 'Mobile Price Monitoring App', 'year' => 2025, 'type' => 'capstone'], "Santos, Rhea\nCruz, Jan Michael", 'mobile');
+
+        $html = $this->get('/browse/all/authors')->assertOk()->getContent();
+
+        $paperLink = '<a class="author-group-paper" href="' . route('papers.show', $paper) . '">Mobile Price Monitoring App</a>';
+        $this->assertMatchesRegularExpression('/class="author-group-names">.*Cruz, Jan Michael.*Santos, Rhea.*' . preg_quote($paperLink, '/') . '/s', $html);
+        $this->assertStringNotContainsString('Capstone project · 2025', $html); // no type and year line
     }
 
     /** Three published papers (2025, 2023, 2022) and a draft, for the search and sort tests. */
@@ -61,8 +72,8 @@ class AuthorGroupsTest extends TestCase
         $this->assertStringContainsString('Library Book Tracker', $html);
         $this->assertStringNotContainsString('Flood Early Warning System', $html);
         $this->assertStringNotContainsString('Santos, Hidden', $html);
-        $this->assertStringContainsString('<strong>Santos, Rhea</strong>', $html);
-        $this->assertStringNotContainsString('<strong>Cruz, Jan Michael</strong>', $html);
+        $this->assertStringContainsString('<mark>Santos, Rhea</mark>', $html);
+        $this->assertStringNotContainsString('<mark>Cruz, Jan Michael</mark>', $html);
         $this->assertStringContainsString('2 papers', $html);
 
         // First name and surname, in either order, find only Rhea Santos.
@@ -86,12 +97,12 @@ class AuthorGroupsTest extends TestCase
         $this->assertMatchesRegularExpression('/Flood Early Warning System.*Library Book Tracker.*Mobile Price Monitoring App/s', $this->get('/browse/all/authors?sort=oldest')->getContent());
         $this->get('/browse/all/authors')->assertSee('>Oldest</a>', false);
 
-        // A to Z by the first author's surname: Reyes, Ana / Santos, Maria / Santos, Rhea.
-        $this->assertMatchesRegularExpression('/Flood Early Warning System.*Library Book Tracker.*Mobile Price Monitoring App/s', $this->get('/browse/all/authors?sort=az')->getContent());
+        // A to Z by the first name shown (names show A to Z): Cruz, Jan Michael / Garcia, Ben / Santos, Maria.
+        $this->assertMatchesRegularExpression('/Mobile Price Monitoring App.*Flood Early Warning System.*Library Book Tracker/s', $this->get('/browse/all/authors?sort=az')->getContent());
 
         // Sorting keeps the search, and the sort links keep it too.
         $html = $this->get('/browse/all/authors?q=santos&sort=az')->getContent();
-        $this->assertMatchesRegularExpression('/Library Book Tracker.*Mobile Price Monitoring App/s', $html);
+        $this->assertMatchesRegularExpression('/Mobile Price Monitoring App.*Library Book Tracker/s', $html);
         $this->assertStringNotContainsString('Flood Early Warning System', $html);
         $this->assertStringContainsString('href="http://localhost/browse/all/authors?q=santos"', $html);   // "Newest", search kept
     }

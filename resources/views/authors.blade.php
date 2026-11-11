@@ -26,10 +26,10 @@
   @if ($papers->isNotEmpty())
     <ul class="author-groups">
       @foreach ($papers as $p)
+        {{-- Names first and large; the paper they wrote small underneath. A searched name is highlighted. --}}
         <li class="author-group">
-          <h3><a href="{{ route('papers.show', $p) }}">{{ $p->title }}</a></h3>
-          <p class="author-group-meta">{{ $p->type_label }} · {{ $p->year }}</p>
-          <p class="author-group-names">@foreach ($p->authors as $a)@php($match = $words && collect($words)->every(fn ($w) => str_contains(mb_strtolower($a->name), $w)))<a href="{{ route('author', $a->slug) }}">@if ($match)<strong>{{ $a->name }}</strong>@else{{ $a->name }}@endif</a>@unless ($loop->last)<span class="sep" aria-hidden="true"> · </span>@endunless @endforeach</p>
+          <p class="author-group-names">@foreach ($p->authorsAtoZ() as $a)@php($match = $words && collect($words)->every(fn ($w) => str_contains(mb_strtolower($a->name), $w)))<a href="{{ route('author', $a->slug) }}">@if ($match)<mark>{{ $a->name }}</mark>@else{{ $a->name }}@endif</a>@unless ($loop->last)<span class="sep" aria-hidden="true"> · </span>@endunless @endforeach</p>
+          <a class="author-group-paper" href="{{ route('papers.show', $p) }}">{{ $p->title }}</a>
         </li>
       @endforeach
     </ul>

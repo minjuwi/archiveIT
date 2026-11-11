@@ -44,6 +44,15 @@ class Paper extends Model
         return $this->belongsToMany(Author::class, 'author_paper')->orderBy('author_paper.position');
     }
 
+    /**
+     * The authors A to Z by surname (names are written "Surname, First Name"), for showing on cards and pages.
+     * Citations and the Edit form use authors() as typed: the first author on the paper matters there.
+     */
+    public function authorsAtoZ(): \Illuminate\Support\Collection
+    {
+        return $this->authors->sortBy(fn (Author $a) => mb_strtolower($a->name))->values();
+    }
+
     public function keywords()
     {
         return $this->belongsToMany(Keyword::class, 'keyword_paper')->orderBy('keyword_paper.position');

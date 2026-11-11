@@ -51,7 +51,7 @@ class SiteController extends Controller
 
     public function advanced(Request $request)
     {
-        return view('search.advanced', ['programs' => Program::orderBy('name')->get(), 'params' => PaperSearch::params($request)]);
+        return view('search.advanced', ['programs' => Program::orderBy('name')->get(), 'params' => PaperSearch::params($request), 'years' => PaperSearch::years()]);
     }
 
     public function type(string $type)
@@ -87,8 +87,8 @@ class SiteController extends Controller
     /**
      * Each published paper's authors together (its thesis or capstone group). Every name opens that author's page.
      * ?q= finds papers with an author whose name has every word typed, in any order ("rhea santos" finds
-     * "Santos, Rhea"); ?sort=oldest puts the oldest papers first, ?sort=az sorts A to Z by the first author's name
-     * (surname first), otherwise newest first.
+     * "Santos, Rhea"); ?sort=oldest puts the oldest papers first, ?sort=az sorts A to Z by the first name shown
+     * (names show A to Z, surname first), otherwise newest first.
      */
     public function authors(Request $request)
     {
@@ -103,7 +103,8 @@ class SiteController extends Controller
                 }
             }));
         $papers = match ($sort) {
-            'az' => $papers->orderByRaw('(SELECT LOWER(a.name) FROM author_paper ap JOIN authors a ON a.id = ap.author_id WHERE ap.paper_id = papers.id ORDER BY ap.position LIMIT 1)')->orderBy('papers.title'),
+            // By the first name shown: names show A to Z, so that is the alphabetically first author.
+            'az' => $papers->orderByRaw('(SELECT MIN(LOWER(a.name)) FROM author_paper ap JOIN authors a ON a.id = ap.author_id WHERE ap.paper_id = papers.id)')->orderBy('papers.title'),
             'oldest' => $papers->orderBy('papers.year')->orderBy('papers.id'),
             default => $papers->latestFirst(),
         };

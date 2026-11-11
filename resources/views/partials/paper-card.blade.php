@@ -1,6 +1,6 @@
 <article class="paper">
   <h3><a href="{{ route('papers.show', $paper) }}">{{ $paper->title }}</a></h3>
-  @if ($paper->authors->isNotEmpty())<p class="paper-authors">{{ $paper->authors->pluck('name')->join(', ') }}</p>@endif
+  @if ($paper->authors->isNotEmpty())<p class="paper-authors">{{ $paper->authorsAtoZ()->pluck('name')->join(', ') }}</p>@endif
   <p class="paper-meta">
     <span class="tag tag-type">{{ $paper->type_label }}</span>
     <span>{{ $paper->year }}</span>

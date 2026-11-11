@@ -8,6 +8,15 @@ use Illuminate\Database\Eloquent\Builder;
 /** Shared by the search page, and advanced search. */
 class PaperSearch
 {
+    /** The first year the Advanced search "Published from / to year" lists offer; they end at the current year. */
+    public const FIRST_YEAR = 2022;
+
+    /** @return int[] FIRST_YEAR up to this year, oldest first. */
+    public static function years(): array
+    {
+        return range(self::FIRST_YEAR, max(self::FIRST_YEAR, now()->year));
+    }
+
     public static function params($input): array
     {
         $get = fn ($k) => is_array($input) ? ($input[$k] ?? null) : $input->query($k, $input->input($k));

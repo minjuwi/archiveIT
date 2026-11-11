@@ -20,7 +20,7 @@
     <tbody>
     @foreach ($papers as $paper)
       <tr>
-        <td><a href="{{ route('papers.show', $paper) }}">{{ $paper->title }}</a><div class="muted small">{{ $paper->authors->pluck('name')->join(', ') }}</div>
+        <td><a href="{{ route('papers.show', $paper) }}">{{ $paper->title }}</a><div class="muted small">{{ $paper->authorsAtoZ()->pluck('name')->join(', ') }}</div>
           @if ($missing = $paper->missingItems())<div class="small missing-items">Missing: {{ implode(', ', $missing) }}</div>@endif</td>
         <td>{{ $paper->type_label }}</td>
         <td>{{ $paper->year }}</td>

@@ -97,12 +97,11 @@ a.tag:hover { border-color: var(--maroon); color: var(--maroon); }
 /* Authors page: each paper's authors together, two columns on wide screens */
 .author-groups { list-style: none; margin: 0; padding: 0; }
 .author-groups li { padding: 1rem 0; border-bottom: 1px solid var(--line); }
-.author-groups h3 { margin-bottom: .2rem; }
-.author-groups h3 a { text-decoration: none; }
-.author-groups h3 a:hover { text-decoration: underline; }
-.author-group-meta { margin: 0 0 .35rem; color: var(--muted); font-size: .9rem; }
-.author-group-names { margin: 0; }
-.author-group-names .sep { color: var(--muted); }
+.author-group-names { margin: 0; font-size: 1.05rem; font-weight: 600; line-height: 1.5; }
+.author-group-names .sep { color: var(--muted); font-weight: 400; }
+.author-group-names mark { background: var(--gold-soft); color: inherit; padding: 0 .15em; border-radius: 2px; }
+.author-group-paper { display: inline-block; margin-top: .3rem; font-size: .875rem; color: var(--muted); }
+.author-group-paper:hover { color: var(--maroon); }
 @media (min-width: 900px) { .author-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 2.5rem; align-items: start; } }
 
 .empty { border: 1px dashed #cdbf9f; background: var(--white); padding: 2rem 1.5rem; border-radius: 4px; max-width: 78ch; }
