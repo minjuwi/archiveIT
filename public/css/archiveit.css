@@ -472,17 +472,42 @@ tr.is-deactivated td { color: var(--muted); background: #faf7f3; }
 /* Paper lists in two columns on wider screens (browse, search, home and author pages); phones keep one plain column.
    Every card is the same size: each row is as tall as the tallest card (grid-auto-rows: 1fr), the buttons sit along
    the bottom, and long titles, author lists and program names are cut short with "…" so one paper can't stretch them all.
-   The abstract opens in a panel under its card, over the cards below, so opening it never moves or resizes a card. */
+   The abstract opens in the reading window (.abstract-viewer below), so opening it never moves or resizes a card. */
 @media (min-width: 900px) {
   .paper-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 1.25rem; margin-top: .5rem; }
-  .paper-grid .paper { position: relative; display: flex; flex-direction: column; max-width: none; padding: 1rem 1.15rem; border: 1px solid var(--line); border-radius: 6px; background: var(--white); }
+  .paper-grid .paper { display: flex; flex-direction: column; max-width: none; padding: 1rem 1.15rem; border: 1px solid var(--line); border-radius: 6px; background: var(--white); }
   .paper-grid .paper h3 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
   .paper-grid .paper-authors { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
   .paper-grid .paper-meta { flex-wrap: nowrap; }
   .paper-grid .paper-meta > span { flex: none; white-space: nowrap; } /* the type tag and year never squeeze onto two lines */
   .paper-grid .paper-meta > span:last-child:not(.tag) { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .paper-grid .card-actions { margin-top: auto; padding-top: .9rem; }
-  .paper-grid .abs-panel { position: absolute; z-index: 3; top: calc(100% + .4rem); left: -1px; right: -1px; margin: 0; max-height: 22rem; overflow-y: auto; border: 1px solid var(--line); border-left: 3px solid #d4af37; box-shadow: 0 12px 28px rgba(60, 20, 20, .18); }
+}
+
+/* The Abstract window (layouts/public): the paper's title, authors and details, the abstract in large text, and
+   Read the full paper / View PDF / Close. On phones it rises from the bottom like a sheet. */
+.abstract-viewer { width: min(640px, calc(100vw - 2rem)); max-height: min(86vh, 760px); padding: 0; border: 0; border-radius: 12px; background: var(--white); color: var(--ink); box-shadow: 0 24px 64px rgba(40, 10, 10, .35); overflow: hidden; }
+.abstract-viewer[open] { display: flex; flex-direction: column; }
+.abstract-viewer::backdrop { background: rgba(35, 12, 12, .55); }
+html:has(.abstract-viewer[open]) { overflow: hidden; } /* the page behind stays put */
+.av-body { padding: 1.1rem 1.5rem 1.25rem; overflow-y: auto; }
+.av-head { display: flex; align-items: center; justify-content: space-between; }
+.av-label { font-size: .75rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--maroon); }
+.av-x { border: 0; background: none; color: var(--muted); font-size: 1.6rem; line-height: 1; padding: .1rem .45rem; border-radius: 6px; cursor: pointer; }
+.av-x:hover { background: var(--gold-soft); color: var(--maroon); }
+.av-title { margin: .35rem 0; font-size: 1.4rem; line-height: 1.3; color: var(--maroon); }
+.av-authors { margin: 0 0 .65rem; }
+.av-meta { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0 0 1rem; }
+.av-pill { padding: .1rem .65rem; border: 1px solid var(--line); border-radius: 99px; color: var(--muted); font-size: .8rem; }
+.av-type { background: var(--gold-soft); border-color: var(--gold); color: var(--maroon-deep); }
+.av-text { margin: 0; font-size: 1.05rem; line-height: 1.75; white-space: pre-line; }
+.av-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; padding: .9rem 1.5rem 1.1rem; border-top: 1px solid var(--line); background: var(--paper); }
+.av-actions #av-pdf:empty { display: none; }
+.av-actions .chip-btn { display: inline-flex; align-items: center; gap: .4rem; padding: .7rem 1.25rem; border: 2px solid var(--maroon); border-radius: 4px; background: transparent; color: var(--maroon); font: 600 1rem var(--sans); }
+.av-actions .av-close { margin-left: auto; }
+@media (max-width: 600px) {
+  .abstract-viewer { width: 100vw; max-width: 100vw; max-height: 92vh; margin: auto 0 0; border-radius: 16px 16px 0 0; }
+  .av-body, .av-actions { padding-left: 1rem; padding-right: 1rem; }
 }
 .role-librarian { border-color: rgba(90, 0, 0, .25); } /* white label: a faint edge so it shows on white tables (Admin > Users) */
 

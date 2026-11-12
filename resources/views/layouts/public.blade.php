@@ -119,28 +119,56 @@
   d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
 })();
 </script>
+{{-- The Abstract window: a paper card's Abstract button fills it from its card and opens it. --}}
+<dialog id="abstract-viewer" class="abstract-viewer" aria-labelledby="av-title">
+  <div class="av-body">
+    <div class="av-head">
+      <span class="av-label">Abstract</span>
+      <button type="button" class="av-x" data-av-close aria-label="Close">&times;</button>
+    </div>
+    <h2 id="av-title" class="av-title"></h2>
+    <p class="av-authors"></p>
+    <p class="av-meta"></p>
+    <p class="av-text"></p>
+  </div>
+  <div class="av-actions">
+    <a class="btn" id="av-open" href="#">Read the full paper</a>
+    <span id="av-pdf"></span>
+    <button type="button" class="btn btn-ghost av-close" data-av-close>Close</button>
+  </div>
+</dialog>
 <script>
-// Abstract buttons on paper cards. On wide screens the abstract opens in a panel over the cards below, so only one is
-// open at a time, and a click anywhere else (or Esc) closes it.
+// Abstract buttons on paper cards: open the reading window with the card's title, authors, details and abstract,
+// plus "Read the full paper" and the card's own PDF button. It closes with ×, Close, Esc or a click outside it.
 (function () {
-  function shut(panel) {
-    panel.hidden = true;
-    var b = document.querySelector('[data-abs="' + panel.id + '"]');
-    if (b) { b.setAttribute('aria-expanded', 'false'); b.classList.remove('on'); }
-  }
+  var d = document.getElementById('abstract-viewer');
+  if (!d || !d.showModal) return;
+  var q = function (sel) { return d.querySelector(sel); };
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-abs]');
-    document.querySelectorAll('.abs-panel:not([hidden])').forEach(function (p) {
-      if (!p.contains(e.target) && (!b || b.dataset.abs !== p.id)) shut(p);
-    });
     if (!b) return;
-    var panel = document.getElementById(b.dataset.abs), open = panel.hidden;
-    panel.hidden = !open;
-    b.setAttribute('aria-expanded', open ? 'true' : 'false');
-    b.classList.toggle('on', open);
+    var card = b.closest('.paper'), link = card.querySelector('h3 a'), authors = card.querySelector('.paper-authors');
+    q('#av-title').textContent = link.textContent;
+    q('#av-open').href = link.href;
+    q('.av-authors').textContent = authors ? authors.textContent : '';
+    var meta = q('.av-meta');
+    meta.textContent = '';
+    card.querySelectorAll('.paper-meta > span').forEach(function (s) {
+      var pill = document.createElement('span');
+      pill.className = s.classList.contains('tag') ? 'av-pill av-type' : 'av-pill';
+      pill.textContent = s.textContent.trim();
+      meta.appendChild(pill);
+    });
+    q('.av-text').textContent = document.getElementById(b.dataset.abs).querySelector('p').textContent;
+    var pdf = q('#av-pdf'), own = card.querySelector('.card-actions [data-pdf], .card-actions .locked');
+    pdf.textContent = '';
+    if (own) pdf.appendChild(own.cloneNode(true));
+    d.showModal();
+    q('.av-body').scrollTop = 0;
   });
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') document.querySelectorAll('.abs-panel:not([hidden])').forEach(shut);
+  d.addEventListener('click', function (e) {
+    // A click outside the window, on × or Close, or on View PDF (the PDF viewer opens in its place) closes it.
+    if (e.target === d || e.target.closest('[data-av-close]') || e.target.closest('[data-pdf]')) d.close();
   });
 })();
 </script>

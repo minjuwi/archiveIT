@@ -9,7 +9,7 @@
   </p>
   <div class="card-actions">
     @if ($paper->abstract)
-      <button type="button" class="chip-btn" data-abs="abs-{{ $paper->id }}" aria-expanded="false" aria-controls="abs-{{ $paper->id }}">Abstract <span class="caret" aria-hidden="true">▾</span></button>
+      <button type="button" class="chip-btn" data-abs="abs-{{ $paper->id }}" aria-haspopup="dialog">Abstract</button>
     @endif
     @if ($paper->pdf_path)@include('partials.pdf-button', ['paper' => $paper, 'class' => 'chip-btn primary'])@endif
     <a class="chip-btn" href="{{ route('papers.cited-by', $paper) }}">Cited by {{ $paper->cited_by_count ?? 0 }}</a>
@@ -22,6 +22,7 @@
     @endauth
   </div>
   @if ($paper->abstract)
+    {{-- Not shown here: the Abstract button shows it in the reading window (#abstract-viewer in layouts/public). --}}
     <div id="abs-{{ $paper->id }}" class="abs-panel" hidden><h4>Abstract</h4><p>{{ $paper->abstract }}</p></div>
   @endif
 </article>
