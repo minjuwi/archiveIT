@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
 use App\Models\User;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -79,21 +80,30 @@ class UserController extends Controller
     }
 
     /**
-     * Delete a student's account for good, once the admin confirms with their own password. Their saved papers, notes,
-     * folders, saved searches and recently viewed go with it (the database deletes them); papers are not affected and
-     * the Audit log keeps their name. Librarian and admin accounts can only be deactivated.
+     * Delete a student's or librarian's account for good, once the admin confirms with their own password. Their saved
+     * papers, notes, folders, saved searches and recently viewed go with it (the database deletes them); papers are not
+     * affected (a librarian's papers just lose the "submitted by" link) and the Audit log keeps their name. Admin accounts
+     * can only be deactivated.
      */
     public function destroy(Request $request, User $user)
     {
-        abort_unless($user->role === 'student', 403, 'Only student accounts can be deleted. Deactivate librarian and admin accounts instead.');
+        abort_unless($user->isDeletable(), 403, 'Admin accounts can\'t be deleted. Deactivate them instead.');
         $request->validateWithBag("delete-{$user->id}", ['current_password' => 'required|current_password'], [
             'current_password.required' => 'Enter your own password to confirm it\'s you.',
             'current_password.current_password' => 'That isn\'t your password.',
         ]);
 
-        AuditLog::record('user.deleted', $user, "Account deleted: {$user->name} ({$user->email})");
-        DB::table('sessions')->where('user_id', $user->id)->delete(); // signed out everywhere
-        $user->delete();
+        try {
+            DB::transaction(function () use ($user) {
+                AuditLog::record('user.deleted', $user, "Account deleted: {$user->name} ({$user->email})");
+                DB::table('sessions')->where('user_id', $user->id)->delete(); // signed out everywhere
+                $user->delete();
+            });
+        } catch (QueryException) {
+            // A record from ArchiveIT's first version (an old thesis review) still points at this account and the
+            // database refuses; nothing was changed, so say so in the pop-up instead of showing an error page.
+            return back()->withErrors(['account' => 'This account is still linked to old records, so it can\'t be deleted. Deactivate it instead.'], "delete-{$user->id}");
+        }
 
         return redirect()->route('admin.users.index')->with('status', "{$user->name}'s account was deleted.");
     }

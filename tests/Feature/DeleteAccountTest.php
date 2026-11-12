@@ -9,9 +9,9 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * Admin > Users > Delete, for student accounts only: once the admin confirms with their own password, the student's
- * account and library go for good; papers stay; the Audit log keeps the student's name. Staff accounts can only be
- * deactivated. (The test admin's password is the factory's "password".)
+ * Admin > Users > Delete, for student and librarian accounts: once the admin confirms with their own password, the
+ * account and its library go for good; papers stay (including the ones a librarian added); the Audit log keeps the
+ * person's name. Admin accounts can only be deactivated. (The test admin's password is the factory's "password".)
  */
 class DeleteAccountTest extends TestCase
 {
@@ -22,18 +22,61 @@ class DeleteAccountTest extends TestCase
         return $this->actingAs($admin)->post("/admin/users/{$user->id}/delete", $password === null ? [] : ['current_password' => $password]);
     }
 
-    public function test_the_users_page_offers_delete_only_on_student_rows(): void
+    public function test_the_users_page_offers_delete_on_student_and_librarian_rows_but_not_admins(): void
     {
         $admin = $this->user('admin');
         $ana = $this->user('student', ['name' => 'Ana Reyes']);
         $maria = $this->user('librarian', ['name' => 'Maria Cruz']);
+        $boss = $this->user('admin', ['name' => 'Other Admin']);
 
         $html = $this->actingAs($admin)->get('/admin/users')->assertOk()->getContent();
 
-        $this->assertStringContainsString('action="http://localhost/admin/users/' . $ana->id . '/delete"', $html);
-        $this->assertStringContainsString("Delete Ana Reyes's account?", $html);
-        $this->assertStringNotContainsString('/admin/users/' . $maria->id . '/delete', $html);
+        foreach ([$ana, $maria] as $u) {
+            $this->assertStringContainsString('action="http://localhost/admin/users/' . $u->id . '/delete"', $html);
+            $this->assertStringContainsString("Delete {$u->name}'s account?", $html);
+        }
+        // Only the librarian's pop-up says the papers they added stay.
+        $this->assertSame(1, substr_count($html, 'The papers they added stay in ArchiveIT.'));
+        $this->assertStringNotContainsString('/admin/users/' . $boss->id . '/delete', $html);
         $this->assertStringNotContainsString('/admin/users/' . $admin->id . '/delete', $html);
+    }
+
+    public function test_an_admin_deletes_a_librarian_and_the_papers_they_added_stay(): void
+    {
+        $admin = $this->user('admin', ['name' => 'Head Admin']);
+        $maria = $this->user('librarian', ['name' => 'Maria Cruz', 'email' => 'maria@example.com']);
+        $paper = $this->paper();
+        $paper->forceFill(['submitted_by' => $maria->id])->save();
+        $this->actingAs($maria);
+        AuditLog::record('paper.published', $paper, 'Published “Mobile Attendance Monitoring System”');  // something she did
+
+        $this->deleteAs($admin, $maria)->assertRedirect('http://localhost/admin/users')
+            ->assertSessionHas('status', "Maria Cruz's account was deleted.");
+
+        $this->assertNull(User::find($maria->id));
+        $this->assertNotNull($paper->fresh());                 // the paper she added stays
+        $this->assertNull($paper->fresh()->submitted_by);
+        $this->assertSame('Account deleted: Maria Cruz (maria@example.com)', AuditLog::where('action', 'user.deleted')->value('summary'));
+        // What she did still shows her name in the Audit log.
+        $this->assertStringContainsString('<td>Maria Cruz</td>', $this->actingAs($admin)->get('/admin/audit')->assertOk()->getContent());
+    }
+
+    public function test_an_account_that_old_records_still_point_to_is_kept_with_a_clear_message(): void
+    {
+        // A review from ArchiveIT's first version (the old "theses" and "reviews" tables) blocks deleting its reviewer.
+        $admin = $this->user('admin');
+        $maria = $this->user('librarian', ['name' => 'Maria Cruz']);
+        $thesisId = DB::table('theses')->insertGetId(['user_id' => $this->user('student')->id, 'title' => 'Old Thesis', 'authors' => 'Reyes, Ana',
+            'department' => 'BSIT', 'school_year' => '2023-2024', 'abstract' => 'Old.', 'file_path' => 'old.pdf']);
+        DB::table('reviews')->insert(['thesis_id' => $thesisId, 'reviewer_id' => $maria->id, 'decision' => 'approved']);
+
+        $this->deleteAs($admin, $maria)->assertSessionHasErrorsIn("delete-{$maria->id}", 'account');
+
+        $this->assertNotNull($maria->fresh());
+        $this->assertSame(0, AuditLog::where('action', 'user.deleted')->count());  // nothing was logged as deleted
+        $this->actingAs($admin)->from('/admin/users')->followingRedirects()
+            ->post("/admin/users/{$maria->id}/delete", ['current_password' => 'password'])
+            ->assertOk()->assertSee("This account is still linked to old records, so it can't be deleted. Deactivate it instead.");
     }
 
     public function test_an_admin_deletes_a_student_and_their_library_but_not_papers(): void
@@ -70,10 +113,10 @@ class DeleteAccountTest extends TestCase
         $this->assertNotNull($ana->fresh());
     }
 
-    public function test_librarian_and_admin_accounts_cannot_be_deleted(): void
+    public function test_admin_accounts_cannot_be_deleted(): void
     {
         $admin = $this->user('admin');
-        foreach ([$this->user('librarian'), $this->user('admin'), $admin] as $staff) {
+        foreach ([$this->user('admin'), $admin] as $staff) {
             $this->deleteAs($admin, $staff)->assertForbidden();
             $this->assertNotNull($staff->fresh());
         }

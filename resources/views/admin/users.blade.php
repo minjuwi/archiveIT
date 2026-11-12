@@ -58,15 +58,16 @@
           @unless ($self)
             <form method="POST" action="{{ route('admin.users.reset-password', $u) }}" onsubmit="return confirm('Give {{ addslashes($u->name) }} a temporary password? Their current password stops working.')">@csrf<button class="linkbtn" type="submit">Reset password</button></form>
             <form method="POST" action="{{ route('admin.users.active', $u) }}" @unless ($u->isDeactivated()) onsubmit="return confirm('Deactivate {{ addslashes($u->name) }}? They will be signed out and cannot sign in until reactivated.')" @endunless>@csrf<button class="linkbtn" type="submit">{{ $u->isDeactivated() ? 'Reactivate' : 'Deactivate' }}</button></form>
-            @if ($u->role === 'student')
+            @if ($u->isDeletable())
               @php($bag = $errors->getBag("delete-{$u->id}"))
               <button class="linkbtn linkbtn-danger" type="button" data-open="delete-{{ $u->id }}">Delete</button>
-              {{-- The quick pop-up: what goes, then the admin's own password. Staff accounts can only be deactivated. --}}
+              {{-- The quick pop-up: what goes, then the admin's own password. Admin accounts can only be deactivated. --}}
               <dialog id="delete-{{ $u->id }}" class="confirm-box" aria-labelledby="delete-{{ $u->id }}-title" @if ($bag->any()) data-open-now @endif>
                 <form method="POST" action="{{ route('admin.users.destroy', $u) }}">
                   @csrf
                   <h2 id="delete-{{ $u->id }}-title">Delete {{ $u->name }}'s account?</h2>
-                  <p>Their saved papers, notes, folders and saved searches are deleted too. This can't be undone.</p>
+                  <p>@if ($u->isLibrarian())The papers they added stay in ArchiveIT. @endif Their saved papers, notes, folders and saved searches are deleted too. This can't be undone.</p>
+                  @if ($bag->has('account'))<p class="error">{{ $bag->first('account') }}</p>@endif
                   <input type="email" value="{{ auth()->user()->email }}" autocomplete="username" hidden>
                   <label for="delete-{{ $u->id }}-password">Your password <span class="muted small">to confirm it's you</span></label>
                   <input id="delete-{{ $u->id }}-password" type="password" name="current_password" autocomplete="current-password" required>

@@ -67,6 +67,12 @@ class User extends Authenticatable
         return $this->isAdmin() || $this->isLibrarian();
     }
 
+    /** Admin > Users > Delete works on student and librarian accounts. Admin accounts can only be deactivated. */
+    public function isDeletable(): bool
+    {
+        return in_array($this->role, ['student', 'librarian'], true);
+    }
+
     public function folders()
     {
         return $this->hasMany(LibraryFolder::class)->orderBy('name');
