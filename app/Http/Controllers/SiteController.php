@@ -20,7 +20,7 @@ class SiteController extends Controller
     {
         $pub = fn ($q) => $q->published();
         return view('home', [
-            'latest' => Paper::published()->with(['authors', 'program'])->withCount('citedBy')->latestFirst()->limit(4)->get(),
+            'latest' => Paper::published()->with(['authors', 'program'])->withCount('citedBy')->latestFirst()->limit(6)->get(), // 3 full rows of two
             'trending' => Paper::published()->select('papers.*')
                 ->joinSub(Stats::recent(30), 's', 's.paper_id', '=', 'papers.id')
                 ->with(['authors', 'program'])->withCount('citedBy')->orderByDesc('s.hits')->limit(4)->get(),

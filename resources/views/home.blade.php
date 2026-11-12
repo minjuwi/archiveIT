@@ -15,10 +15,10 @@
 <section class="wrap section">
   <div class="section-head">
     <div><h2>Latest papers</h2><p class="muted">The most recent theses and capstone projects added to the repository.</p></div>
-    <a class="link" href="{{ route('browse.all') }}">Browse all papers</a>
   </div>
   @if ($latest->isNotEmpty())
     <div class="paper-grid">@foreach ($latest as $paper) @include('partials.paper-card') @endforeach</div>
+    <p class="section-more"><a class="btn btn-ghost" href="{{ route('browse.all') }}">Browse all papers</a></p>
   @else
     @include('partials.empty')
   @endif
