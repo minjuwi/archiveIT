@@ -59,8 +59,13 @@ class CitationAndAccessTest extends TestCase
         $reader = $this->user('student');
 
         $this->get("/papers/{$p->id}/pdf")->assertRedirect('/login');
-        $this->actingAs($reader)->get("/papers/{$p->id}/pdf")->assertOk();
+        // Viewing the PDF in the viewer is not a download...
+        $this->actingAs($reader)->get("/papers/{$p->id}/pdf")->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->assertSame(0, $p->fresh()->downloads);
+        // ...the viewer's Download button is.
+        $this->actingAs($reader)->get("/papers/{$p->id}/pdf?download=1")->assertOk()->assertDownload();
         $this->assertSame(1, $p->fresh()->downloads);
+        $this->assertSame(1, (int) DB::table('paper_stats')->where('paper_id', $p->id)->sum('downloads'));
 
         $p->update(['access' => 'public']);
         auth()->logout();

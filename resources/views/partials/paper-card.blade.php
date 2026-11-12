@@ -1,10 +1,11 @@
 <article class="paper">
-  <h3><a href="{{ route('papers.show', $paper) }}">{{ $paper->title }}</a></h3>
-  @if ($paper->authors->isNotEmpty())<p class="paper-authors">{{ $paper->authorsAtoZ()->pluck('name')->join(', ') }}</p>@endif
+  {{-- In the two-column lists long titles and author lists are cut short; the tooltip shows them in full. --}}
+  <h3><a href="{{ route('papers.show', $paper) }}" title="{{ $paper->title }}">{{ $paper->title }}</a></h3>
+  @if ($paper->authors->isNotEmpty())<p title="{{ $paper->authorsAtoZ()->pluck('name')->join(', ') }}" class="paper-authors">{{ $paper->authorsAtoZ()->pluck('name')->join(', ') }}</p>@endif
   <p class="paper-meta">
     <span class="tag tag-type">{{ $paper->type_label }}</span>
     <span>{{ $paper->year }}</span>
-    @if ($paper->program)<span>{{ $paper->program->name }}</span>@endif
+    @if ($paper->program)<span title="{{ $paper->program->name }}">{{ $paper->program->name }}</span>@endif
   </p>
   <div class="card-actions">
     @if ($paper->abstract)

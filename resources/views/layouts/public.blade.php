@@ -120,14 +120,29 @@
 })();
 </script>
 <script>
-document.addEventListener('click', function (e) {
-  var b = e.target.closest('[data-abs]');
-  if (!b) return;
-  var panel = document.getElementById(b.dataset.abs), open = panel.hidden;
-  panel.hidden = !open;
-  b.setAttribute('aria-expanded', open ? 'true' : 'false');
-  b.classList.toggle('on', open);
-});
+// Abstract buttons on paper cards. On wide screens the abstract opens in a panel over the cards below, so only one is
+// open at a time, and a click anywhere else (or Esc) closes it.
+(function () {
+  function shut(panel) {
+    panel.hidden = true;
+    var b = document.querySelector('[data-abs="' + panel.id + '"]');
+    if (b) { b.setAttribute('aria-expanded', 'false'); b.classList.remove('on'); }
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-abs]');
+    document.querySelectorAll('.abs-panel:not([hidden])').forEach(function (p) {
+      if (!p.contains(e.target) && (!b || b.dataset.abs !== p.id)) shut(p);
+    });
+    if (!b) return;
+    var panel = document.getElementById(b.dataset.abs), open = panel.hidden;
+    panel.hidden = !open;
+    b.setAttribute('aria-expanded', open ? 'true' : 'false');
+    b.classList.toggle('on', open);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') document.querySelectorAll('.abs-panel:not([hidden])').forEach(shut);
+  });
+})();
 </script>
 <script>
 (function () {

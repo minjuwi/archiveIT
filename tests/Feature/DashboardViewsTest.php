@@ -7,7 +7,7 @@ use Tests\TestCase;
 
 /**
  * The admin Dashboard has no "Page views, all time" or "PDF opens, all time" box and no "Page views, last 30 days"
- * chart. The "Most viewed papers" list stays, with each paper's views and PDF opens.
+ * chart. The "Most viewed papers" list stays, with each paper's views and downloads.
  */
 class DashboardViewsTest extends TestCase
 {
@@ -24,7 +24,7 @@ class DashboardViewsTest extends TestCase
             $this->assertStringNotContainsString($gone, $html);
         }
         $this->assertStringContainsString('Most viewed papers', $html);
-        $this->assertStringContainsString('41 views · 17 PDF opens', $html);
+        $this->assertStringContainsString('41 views · 17 downloads', $html);
         foreach (['Published papers', 'Drafts (not public yet)', 'Need attention', 'Published papers by program', 'Published papers by year', 'Top keywords'] as $kept) {
             $this->assertStringContainsString($kept, $html);
         }

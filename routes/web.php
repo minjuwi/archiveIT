@@ -12,7 +12,6 @@ use App\Http\Controllers\LibraryController;
 use App\Http\Controllers\SavedSearchController;
 use App\Http\Controllers\SiteController;
 use App\Http\Controllers\SystemController;
-use App\Http\Controllers\TitleCheckController;
 use App\Http\Controllers\UserController;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureStaff;
@@ -41,9 +40,6 @@ Route::controller(SiteController::class)->group(function () {
     Route::get('/papers/{paper}/related', 'related')->whereNumber('paper')->name('papers.related');
     Route::get('/papers/{paper}/versions', 'versions')->whereNumber('paper')->name('papers.versions');
 });
-
-// "Check a title": published papers most like a planned title, before title defense (App\Services\TitleCheck).
-Route::get('/check-title', TitleCheckController::class)->name('title-check');
 
 // Citation files for reference managers (Zotero, Mendeley, EndNote)
 Route::controller(CitationController::class)->group(function () {

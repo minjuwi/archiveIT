@@ -169,7 +169,8 @@ class SiteController extends Controller
         $disk = Storage::disk(config('archiveit.pdf_disk'));
         $name = Str::slug($paper->title) . '.pdf';
         $download = request()->boolean('download');
-        if ($paper->published && ! $paper->isInsider($user)) {
+        // Only the viewer's Download button (?download=1) is a download; reading the PDF in the viewer is not.
+        if ($download && $paper->published && ! $paper->isInsider($user)) {
             $paper->recordHit('downloads');
         }
 

@@ -428,11 +428,6 @@ tr.is-deactivated td { color: var(--muted); background: #faf7f3; }
 .stat-attention b { color: #7a5300; }
 .duplicate-warning p { margin: .3rem 0; }
 
-/* Check a title (/check-title) */
-.title-check { max-width: 760px; margin: 0 0 1.5rem; }
-.title-check-group { font-size: 1.2rem; margin: 1.75rem 0 0; }
-.title-check-note { max-width: 78ch; margin-top: 1.25rem; }
-
 /* Role label at the top for signed-in accounts (partials/role-badge) */
 .brand-wrap { display: flex; align-items: center; gap: .75rem; min-width: 0; }
 .role-badge { display: inline-block; padding: .15rem .6rem; border: 1px solid transparent; border-radius: 99px; font: 700 .72rem/1.4 var(--sans); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; cursor: default; }
@@ -474,11 +469,19 @@ tr.is-deactivated td { color: var(--muted); background: #faf7f3; }
 }
 
 /* Paper lists in two columns on wider screens (browse, search, home and author pages); phones keep one plain column.
-   Each card keeps its own height (align-items: start) and its buttons sit right under its text,
-   so opening one card's abstract never moves or stretches the card beside it. */
+   Every card is the same size: each row is as tall as the tallest card (grid-auto-rows: 1fr), the buttons sit along
+   the bottom, and long titles, author lists and program names are cut short with "…" so one paper can't stretch them all.
+   The abstract opens in a panel under its card, over the cards below, so opening it never moves or resizes a card. */
 @media (min-width: 900px) {
-  .paper-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 1.25rem; margin-top: .5rem; }
-  .paper-grid .paper { max-width: none; padding: 1rem 1.15rem; border: 1px solid var(--line); border-radius: 6px; background: var(--white); }
+  .paper-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 1.25rem; margin-top: .5rem; }
+  .paper-grid .paper { position: relative; display: flex; flex-direction: column; max-width: none; padding: 1rem 1.15rem; border: 1px solid var(--line); border-radius: 6px; background: var(--white); }
+  .paper-grid .paper h3 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+  .paper-grid .paper-authors { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .paper-grid .paper-meta { flex-wrap: nowrap; }
+  .paper-grid .paper-meta > span { flex: none; white-space: nowrap; } /* the type tag and year never squeeze onto two lines */
+  .paper-grid .paper-meta > span:last-child:not(.tag) { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .paper-grid .card-actions { margin-top: auto; padding-top: .9rem; }
+  .paper-grid .abs-panel { position: absolute; z-index: 3; top: calc(100% + .4rem); left: -1px; right: -1px; margin: 0; max-height: 22rem; overflow-y: auto; border: 1px solid var(--line); border-left: 3px solid #d4af37; box-shadow: 0 12px 28px rgba(60, 20, 20, .18); }
 }
 .role-librarian { border-color: rgba(90, 0, 0, .25); } /* white label: a faint edge so it shows on white tables (Admin > Users) */
 

@@ -75,7 +75,7 @@ class LibrarianToolsTest extends TestCase
         $this->assertStringContainsString('"Mobile Attendance Monitoring System","Capstone project",2024', $csv);
         $this->assertStringContainsString('"Dela Cruz, Juan; Santos, Maria"', $csv);
         // No "Call number" or "Printed copy" columns any more: "Embargo until" is followed by "Views".
-        $this->assertStringContainsString('"Embargo until",Views,"PDF opens"', $csv);
+        $this->assertStringContainsString('"Embargo until",Views,Downloads,"Added on"', $csv);
         foreach (['Call number', 'Printed copy', 'CP 2024-001', 'Available on the shelf'] as $gone) {
             $this->assertStringNotContainsString($gone, $csv);
         }

@@ -31,7 +31,7 @@ class AdminController extends Controller
     public function report()
     {
         $columns = ['ID', 'Title', 'Type', 'Year', 'Program', 'Authors', 'Adviser', 'Keywords', 'Status', 'Published on',
-            'PDF on file', 'Who can open the PDF', 'Embargo until', 'Views', 'PDF opens', 'Added on'];
+            'PDF on file', 'Who can open the PDF', 'Embargo until', 'Views', 'Downloads', 'Added on'];
 
         return response()->streamDownload(function () use ($columns) {
             $out = fopen('php://output', 'w');

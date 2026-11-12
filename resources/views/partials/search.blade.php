@@ -11,4 +11,4 @@
   <button type="submit" class="btn {{ ($inline ?? false) ? '' : 'btn-gold' }}">Search</button>
 </form>
 <p class="ocr-status" role="status" hidden></p>
-@unless ($inline ?? false)<p class="adv"><a href="{{ route('search.advanced') }}">Advanced search</a> · <a href="{{ route('title-check') }}">Check a title</a></p>@endunless
+@unless ($inline ?? false)<p class="adv"><a href="{{ route('search.advanced') }}">Advanced search</a></p>@endunless

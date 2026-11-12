@@ -6,8 +6,8 @@ use App\Models\Paper;
 
 /**
  * ArchiveIT picks each paper's keywords itself, from its title and abstract; staff no longer type them.
- * A word scores (3 x times in the title + times in the abstract) x how rare it is among all papers (the same
- * TF-IDF weight "Check a title" uses), so a word most papers have ("system", "students") counts less.
+ * A word scores (3 x times in the title + times in the abstract) x how rare it is among all papers (a TF-IDF
+ * weight), so a word most papers have ("system", "students") counts less.
  * The 5 best become the keywords; on a tie the longer word wins (usually the more specific one), then the first.
  */
 class KeywordPicker
@@ -174,7 +174,7 @@ class KeywordPicker
         return $weights;
     }
 
-    /** A word found in few papers weighs more than one most papers have (the same smoothing "Check a title" uses). */
+    /** A word found in few papers weighs more than one most papers have (smoothed, so no weight is ever zero). */
     private static function rarity(string $stem, array $papersWith, int $total): float
     {
         return log(($total + 1) / (($papersWith[$stem] ?? 0) + 1)) + 1;
@@ -204,7 +204,7 @@ class KeywordPicker
         $kept = null; // the previous topic word
         foreach ($all as $i => [$word, $at]) {
             $lower = mb_strtolower($word);
-            $stem = TitleCheck::stem($lower);
+            $stem = self::stem($lower);
             if (mb_strlen($stem) < 2 || ctype_digit($stem) || isset($skip[$lower]) || isset($skip[$stem])) {
                 continue;
             }
@@ -214,5 +214,18 @@ class KeywordPicker
         }
 
         return $tokens;
+    }
+
+    /** "prices" -> "price", "studies" -> "study"; "analysis", "status" and "business" stay as they are. */
+    public static function stem(string $word): string
+    {
+        if (mb_strlen($word) > 4 && str_ends_with($word, 'ies')) {
+            return mb_substr($word, 0, -3) . 'y';
+        }
+        if (mb_strlen($word) > 3 && str_ends_with($word, 's') && ! preg_match('/(ss|us|is)$/u', $word)) {
+            return mb_substr($word, 0, -1);
+        }
+
+        return $word;
     }
 }

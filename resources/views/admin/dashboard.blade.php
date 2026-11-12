@@ -33,7 +33,7 @@
   <section class="panel"><h2>Top keywords</h2>@include('partials.hbars', ['rows' => $keywords])</section>
   <section class="panel"><h2>Most viewed papers</h2>
     @if ($mostViewed->isNotEmpty() && $mostViewed->first()->views)
-      <ol class="ranked">@foreach ($mostViewed as $p)<li><a href="{{ route('papers.show', $p) }}">{{ $p->title }}</a> <span class="muted small">{{ number_format($p->views) }} views · {{ number_format($p->downloads) }} PDF opens</span></li>@endforeach</ol>
+      <ol class="ranked">@foreach ($mostViewed as $p)<li><a href="{{ route('papers.show', $p) }}">{{ $p->title }}</a> <span class="muted small">{{ number_format($p->views) }} views · {{ number_format($p->downloads) }} downloads</span></li>@endforeach</ol>
     @else<p class="muted small">No views recorded yet.</p>@endif
   </section>
 </div>

@@ -44,7 +44,7 @@ class RoleLabelTest extends TestCase
 
     public function test_visitors_see_no_label(): void
     {
-        foreach (['/', '/login', '/check-title'] as $page) {
+        foreach (['/', '/login', '/browse/all/papers'] as $page) {
             $this->get($page)->assertOk()->assertDontSee('role-badge', false);
         }
     }

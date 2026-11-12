@@ -7,7 +7,7 @@ use DOMXPath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Paper lists in two columns (browse, search, home, author pages); My library and Check a title stay one column. */
+/** Paper lists in two columns (browse, search, home, author pages); My library stays one column. */
 class PaperGridTest extends TestCase
 {
     use RefreshDatabase;
@@ -56,13 +56,12 @@ class PaperGridTest extends TestCase
         $this->assertSame([1, 1], $this->cards('/browse/all/papers?page=2'));
     }
 
-    public function test_my_library_and_check_a_title_stay_one_column(): void
+    public function test_my_library_stays_one_column(): void
     {
         $paper = $this->paper(['title' => 'Mobile Attendance Monitoring System']);
         $student = $this->user('student');
         $this->actingAs($student)->post("/library/{$paper->id}");
 
         $this->assertSame([0, 1], $this->cards('/library'));
-        $this->assertSame([0, 1], $this->cards('/check-title?title=' . urlencode('Mobile Attendance Monitoring System')));
     }
 }
