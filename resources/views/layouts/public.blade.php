@@ -163,6 +163,8 @@
     var pdf = q('#av-pdf'), own = card.querySelector('.card-actions [data-pdf], .card-actions .locked');
     pdf.textContent = '';
     if (own) pdf.appendChild(own.cloneNode(true));
+    // The page's scrollbar is hidden while the window is open; keep its room so the page doesn't shift sideways.
+    document.documentElement.style.setProperty('--scrollbar-gap', (window.innerWidth - document.documentElement.clientWidth) + 'px');
     d.showModal();
     q('.av-body').scrollTop = 0;
   });

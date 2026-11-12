@@ -489,7 +489,9 @@ tr.is-deactivated td { color: var(--muted); background: #faf7f3; }
 .abstract-viewer { width: min(640px, calc(100vw - 2rem)); max-height: min(86vh, 760px); padding: 0; border: 0; border-radius: 12px; background: var(--white); color: var(--ink); box-shadow: 0 24px 64px rgba(40, 10, 10, .35); overflow: hidden; }
 .abstract-viewer[open] { display: flex; flex-direction: column; }
 .abstract-viewer::backdrop { background: rgba(35, 12, 12, .55); }
-html:has(.abstract-viewer[open]) { overflow: hidden; } /* the page behind stays put */
+/* The page behind stays put: it can't scroll, and the room its scrollbar took is kept (--scrollbar-gap, measured when
+   the window opens), so nothing slides sideways when the scrollbar is hidden. */
+html:has(.abstract-viewer[open]) { overflow: hidden; padding-right: var(--scrollbar-gap, 0px); }
 .av-body { padding: 1.1rem 1.5rem 1.25rem; overflow-y: auto; }
 .av-head { display: flex; align-items: center; justify-content: space-between; }
 .av-label { font-size: .75rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--maroon); }
