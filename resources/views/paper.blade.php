@@ -18,9 +18,6 @@
     @if ($paper->adviser)<div><dt>Adviser</dt><dd>{{ $paper->adviser }}</dd></div>@endif
     <div><dt>Year</dt><dd>{{ $paper->year }}</dd></div>
     <div><dt>Campus</dt><dd>{{ config('archiveit.campus') }}</dd></div>
-    @if ($paper->call_number || $paper->copy_status)
-      <div><dt>Printed copy</dt><dd>{{ $paper->copy_status ? \App\Models\Paper::COPY_STATUSES[$paper->copy_status] : 'In the library' }}@if ($paper->call_number)<span class="muted small"> · Shelf {{ $paper->call_number }}</span>@endif</dd></div>
-    @endif
     @if ($paper->published)<div><dt>Views</dt><dd>{{ number_format($paper->views) }}</dd></div><div><dt>Downloads</dt><dd>{{ number_format($paper->downloads) }}</dd></div>@endif
   </dl>
   @if ($paper->pdf_path)<p>@include('partials.pdf-button', ['paper' => $paper, 'class' => 'btn'])</p>@endif

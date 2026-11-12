@@ -41,10 +41,31 @@
       <span id="abstract-status" class="muted small" role="status"></span>
     </p>
   </div>
-  <div class="field"><label for="cites">Papers cited by this paper <span class="muted">Optional. Hold Ctrl or Cmd to pick several. Citations are also found automatically from the PDF text.</span></label>
-    <select id="cites" name="cites[]" multiple size="5">
-      @foreach ($allPapers as $p)@continue($paper && $p->id === $paper->id)<option value="{{ $p->id }}" @selected(in_array($p->id, old('cites', $paper?->cites->pluck('id')->all() ?? [])))>{{ $p->title }} ({{ $p->year }})</option>@endforeach
-    </select></div>
+  {{-- Papers cited by this paper: a tick box per paper (title, year, authors). The script below adds the search box, the
+       count and the chosen papers as chips with × to remove; without it the tick boxes still work on their own. --}}
+  @php
+    $citable = $allPapers->reject(fn ($p) => $paper && $p->id === $paper->id);
+    $citedIds = array_map('intval', (array) old('cites', $paper?->cites->pluck('id')->all() ?? []));
+  @endphp
+  <fieldset class="field cite-picker" data-cite-picker>
+    <legend>Papers cited by this paper <span class="muted">Optional. Search, then tick each paper this one cites. ArchiveIT also finds citations in the PDF text.</span></legend>
+    @if ($citable->isEmpty())
+      <p class="muted small">No other papers in ArchiveIT yet.</p>
+    @else
+      <div class="cite-chosen" data-chosen hidden></div>
+      <input class="cite-search" type="search" placeholder="Search by title, author or year" aria-label="Search the papers to cite" autocomplete="off" data-search hidden>
+      <p class="cite-count muted small" data-count aria-live="polite" hidden></p>
+      <div class="cite-list">
+        @foreach ($citable as $p)
+          <label class="cite-option" data-text="{{ $p->title }} {{ $p->year }} {{ $p->authors->pluck('name')->join(' ') }}" data-chip="{{ trim(Str::before($p->title, ':')) }} ({{ $p->year }})">
+            <input type="checkbox" name="cites[]" value="{{ $p->id }}" @checked(in_array($p->id, $citedIds, true))>
+            <span><span class="cite-title">{{ $p->title }}</span><span class="cite-meta">{{ $p->year }}@if ($p->authors->isNotEmpty()) · {{ $p->authorsAtoZ()->pluck('name')->join(' · ') }}@endif</span></span>
+          </label>
+        @endforeach
+        <p class="cite-none muted small" data-none hidden>No paper matches “<span data-term></span>”.</p>
+      </div>
+    @endif
+  </fieldset>
   <div class="field"><label for="pdf">PDF file <span class="muted">Up to 20 MB. If the Abstract box is empty, it fills in from the PDF automatically (scanned PDFs are read with OCR).</span></label><input id="pdf" type="file" name="pdf" accept="application/pdf">
     @if ($paper?->pdf_path)<p class="muted small">A PDF is on file. Choose a new one to replace it.</p>@endif
     @error('pdf')<p class="error">{{ $message }}</p>@enderror</div>
@@ -70,15 +91,6 @@
       </select></div>
     <div class="field"><label for="embargo_until">Embargo until <span class="muted">Optional. The abstract stays public; the PDF opens on this date.</span></label>
       <input id="embargo_until" type="date" name="embargo_until" value="{{ old('embargo_until', $paper?->embargo_until?->toDateString()) }}">@error('embargo_until')<p class="error">{{ $message }}</p>@enderror</div>
-  </div>
-  <div class="field-row">
-    <div class="field"><label for="call_number">Shelf / call number <span class="muted">Where the printed copy is kept, e.g. “TH 2024 BSIT-012”</span></label>
-      <input id="call_number" name="call_number" maxlength="60" value="{{ old('call_number', $paper->call_number ?? '') }}">@error('call_number')<p class="error">{{ $message }}</p>@enderror</div>
-    <div class="field"><label for="copy_status">Printed copy</label>
-      <select id="copy_status" name="copy_status">
-        <option value="">No printed copy recorded</option>
-        @foreach (\App\Models\Paper::COPY_STATUSES as $v => $l)<option value="{{ $v }}" @selected(old('copy_status', $paper->copy_status ?? '') === $v)>{{ $l }}</option>@endforeach
-      </select></div>
   </div>
   <label class="check"><input type="checkbox" name="published" value="1" @checked(old('published', $paper->published ?? false))> Publish this paper so it appears on the public site</label>
   <div class="form-actions"><button class="btn" type="submit">Save paper</button><a class="btn btn-ghost" href="{{ route('admin.papers.index') }}">Cancel</a></div>
@@ -182,6 +194,62 @@
     }
     status.textContent = 'Drop a photo, screenshot or PDF of the abstract.';
   });
+})();
+</script>
+<script>
+// Papers cited by this paper: search as you type (title, author or year, words in any order), tick to add, and the
+// chosen papers shown above the search box as chips with × to remove.
+(function () {
+  var box = document.querySelector('[data-cite-picker]');
+  var search = box && box.querySelector('[data-search]');
+  if (!search) return;
+  var chosen = box.querySelector('[data-chosen]'), count = box.querySelector('[data-count]'), none = box.querySelector('[data-none]');
+  var rows = [].slice.call(box.querySelectorAll('.cite-option'));
+  var norm = function (s) { return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }; // "Muñoz" finds "munoz"
+  rows.forEach(function (r) { r.searchText = norm(r.getAttribute('data-text')); });
+  search.hidden = chosen.hidden = count.hidden = false;
+
+  function refresh() {
+    var words = norm(search.value).split(/[^a-z0-9]+/).filter(Boolean), shown = 0, picked = [];
+    rows.forEach(function (r) {
+      var match = words.every(function (w) { return r.searchText.indexOf(w) !== -1; });
+      r.hidden = !match; // a ticked paper hidden by the search is still saved
+      if (match) shown++;
+      if (r.querySelector('input').checked) picked.push(r);
+    });
+    none.hidden = shown > 0;
+    none.querySelector('[data-term]').textContent = search.value.trim();
+    count.textContent = (words.length ? shown + ' of ' + rows.length + ' papers match' : rows.length + ' papers') + ' · ' + picked.length + ' chosen';
+
+    chosen.textContent = '';
+    if (!picked.length) {
+      var empty = document.createElement('span');
+      empty.className = 'muted small';
+      empty.textContent = 'No papers chosen yet';
+      chosen.appendChild(empty);
+    }
+    picked.forEach(function (r) {
+      var input = r.querySelector('input'), title = r.querySelector('.cite-title').textContent;
+      var chip = document.createElement('span'), x = document.createElement('button');
+      chip.className = 'cite-chip';
+      chip.title = title;
+      chip.textContent = r.getAttribute('data-chip');
+      x.type = 'button';
+      x.textContent = '×';
+      x.setAttribute('aria-label', 'Remove ' + title);
+      x.addEventListener('click', function () { input.checked = false; refresh(); search.focus(); });
+      chip.appendChild(x);
+      chosen.appendChild(chip);
+    });
+  }
+
+  search.addEventListener('input', refresh);
+  search.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') e.preventDefault(); // Enter in the search box never saves the form
+    if (e.key === 'Escape' && search.value) { e.preventDefault(); search.value = ''; refresh(); }
+  });
+  box.addEventListener('change', function (e) { if (e.target.name === 'cites[]') refresh(); });
+  refresh();
 })();
 </script>
 @endsection

@@ -31,7 +31,7 @@ class AdminController extends Controller
     public function report()
     {
         $columns = ['ID', 'Title', 'Type', 'Year', 'Program', 'Authors', 'Adviser', 'Keywords', 'Status', 'Published on',
-            'PDF on file', 'Who can open the PDF', 'Embargo until', 'Call number', 'Printed copy', 'Views', 'PDF opens', 'Added on'];
+            'PDF on file', 'Who can open the PDF', 'Embargo until', 'Views', 'PDF opens', 'Added on'];
 
         return response()->streamDownload(function () use ($columns) {
             $out = fopen('php://output', 'w');
@@ -42,8 +42,8 @@ class AdminController extends Controller
                     fputcsv($out, [
                         $p->id, $p->title, $p->type_label, $p->year, $p->program?->name, $p->authors->pluck('name')->join('; '), $p->adviser,
                         $p->keywords->pluck('name')->join(', '), $p->status_label, $p->published_at?->toDateString(), $p->pdf_path ? 'Yes' : 'No',
-                        Paper::ACCESS[$p->effectiveAccess()] ?? $p->effectiveAccess(), $p->embargo_until?->toDateString(), $p->call_number,
-                        $p->copy_status ? Paper::COPY_STATUSES[$p->copy_status] : '', $p->views, $p->downloads, $p->created_at?->toDateString(),
+                        Paper::ACCESS[$p->effectiveAccess()] ?? $p->effectiveAccess(), $p->embargo_until?->toDateString(),
+                        $p->views, $p->downloads, $p->created_at?->toDateString(),
                     ]);
                 }
             });
@@ -55,7 +55,7 @@ class AdminController extends Controller
     {
         return view('admin.form', [
             'paper' => $paper?->load(['authors', 'keywords', 'cites']),
-            'allPapers' => Paper::orderBy('title')->get(['id', 'title', 'year']),
+            'allPapers' => Paper::with('authors')->orderBy('title')->get(['id', 'title', 'year']), // the "Papers cited" picker searches authors too
             'programs' => Program::orderBy('name')->get(),
         ]);
     }
@@ -75,8 +75,6 @@ class AdminController extends Controller
             'cites.*' => 'integer|exists:papers,id',
             'access' => 'nullable|in:public,members,private',
             'embargo_until' => 'nullable|date',
-            'call_number' => 'nullable|string|max:60',
-            'copy_status' => 'nullable|in:' . implode(',', array_keys(Paper::COPY_STATUSES)),
         ]);
 
         // Same title and year as another paper? Ask before saving a likely duplicate (before the PDF is stored).
@@ -87,7 +85,7 @@ class AdminController extends Controller
                 ->with('duplicate', ['id' => $duplicate->id, 'title' => $duplicate->title, 'year' => $duplicate->year, 'status' => $duplicate->status_label]);
         }
 
-        $attrs = collect($data)->only(['type', 'title', 'adviser', 'year', 'program_id', 'abstract', 'access', 'embargo_until', 'call_number', 'copy_status'])->all();
+        $attrs = collect($data)->only(['type', 'title', 'adviser', 'year', 'program_id', 'abstract', 'access', 'embargo_until'])->all();
         $attrs['published'] = $request->boolean('published');
         $attrs['title_key'] = Paper::titleKey($attrs['title']);
         // The checkbox wins: ticking it publishes, unticking a published paper takes it down.

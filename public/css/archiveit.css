@@ -138,6 +138,24 @@ input, select, textarea { font: 1rem var(--sans); }
 .field { margin-bottom: 1.1rem; }
 .field label { display: block; margin-bottom: .3rem; }
 .field label .muted { font-weight: 400; font-size: .875rem; margin-left: .4rem; }
+/* "Papers cited by this paper" on the paper form: chosen papers as chips, a search box, then a list of tick boxes */
+.cite-picker { border: 0; padding: 0; margin: 0 0 1.1rem; min-width: 0; }
+.cite-picker legend { padding: 0; margin-bottom: .3rem; font-weight: 500; }
+.cite-picker legend .muted { font-weight: 400; font-size: .875rem; margin-left: .4rem; }
+.cite-picker [hidden] { display: none !important; }
+.cite-chosen { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .6rem; }
+.cite-chip { display: inline-flex; align-items: center; max-width: 100%; padding: .1rem .15rem .1rem .65rem; border: 1px solid var(--gold); border-radius: 99px; background: var(--gold-soft); color: var(--maroon-deep); font-size: .85rem; }
+.cite-chip button { border: 0; background: none; padding: 0 .4rem; color: inherit; font-size: 1.05rem; line-height: 1.2; cursor: pointer; }
+.cite-chip button:hover { color: var(--maroon); }
+.cite-count { margin: .4rem 0; }
+.cite-list { max-height: 20rem; overflow-y: auto; border: 1px solid #cdbfae; border-radius: 4px; background: var(--white); }
+.cite-picker .cite-option { display: flex; gap: .65rem; align-items: flex-start; margin: 0; padding: .55rem .75rem; font-weight: 400; cursor: pointer; }
+.cite-option:not([hidden]) ~ .cite-option:not([hidden]) { border-top: 1px solid var(--line); }
+.cite-option:hover { background: #fbf9f5; }
+.cite-option input { flex: none; margin-top: .3rem; }
+.cite-title { display: block; line-height: 1.4; }
+.cite-meta { display: block; margin-top: .1rem; font-size: .8rem; color: var(--muted); }
+.cite-none { margin: 0; padding: .75rem; }
 .field-row { display: grid; grid-template-columns: 2fr 1fr; gap: 1rem; }
 .check { display: flex; align-items: center; gap: .5rem; margin: 1rem 0; }
 .form-actions { display: flex; gap: .75rem; margin-top: 1.5rem; }
@@ -162,6 +180,8 @@ table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: .75rem 1rem; border-bottom: 1px solid var(--line); vertical-align: top; }
 th { font-size: .85rem; color: var(--muted); font-weight: 600; background: #fbf9f5; }
 tr:last-child td { border-bottom: 0; }
+/* The links at the end of a table row. Always a <div> inside the <td>: a flex <td> stops being a real table cell,
+   and its bottom line then sits where the links end instead of lining up with the rest of the row. */
 .row-actions { display: flex; gap: 1rem; white-space: nowrap; }
 .row-actions form { margin: 0; }
 .flash { background: #e6f2ea; border-left: 4px solid var(--ok); padding: .6rem .9rem; margin: 0 0 1.25rem; }

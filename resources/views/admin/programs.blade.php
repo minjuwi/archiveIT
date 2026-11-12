@@ -15,7 +15,7 @@
     @foreach ($programs as $p)
       <tr>
         <td>{{ $p->name }}</td><td>{{ $p->papers_count }}</td>
-        <td class="row-actions"><form method="POST" action="{{ route('admin.programs.destroy', $p) }}" onsubmit="return confirm('Delete this program? Its papers will have no program.')">@csrf @method('DELETE')<button class="linkbtn" type="submit">Delete</button></form></td>
+        <td><div class="row-actions"><form method="POST" action="{{ route('admin.programs.destroy', $p) }}" onsubmit="return confirm('Delete this program? Its papers will have no program.')">@csrf @method('DELETE')<button class="linkbtn" type="submit">Delete</button></form></div></td>
       </tr>
     @endforeach
     </tbody>

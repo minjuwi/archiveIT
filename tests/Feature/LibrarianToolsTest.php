@@ -42,30 +42,43 @@ class LibrarianToolsTest extends TestCase
         $this->actingAs($lib)->post('/admin/papers', ['title' => 'Flood Alert System', 'year' => 2023] + $form)->assertRedirect('/admin/papers'); // another year: fine
     }
 
-    public function test_shelf_location_is_saved_and_shown(): void
+    public function test_the_paper_form_has_no_call_number_or_printed_copy(): void
     {
         $lib = $this->user('librarian');
+
+        // Neither the "Shelf / call number" box nor the "Printed copy" choice is on the paper form.
+        $form = $this->actingAs($lib)->get('/admin/papers/new')->assertOk()->getContent();
+        foreach (['name="call_number"', 'name="copy_status"', 'call number', 'Printed copy', 'No printed copy recorded'] as $gone) {
+            $this->assertStringNotContainsString($gone, $form);
+        }
+
+        // Values sent anyway are ignored.
         $this->actingAs($lib)->post('/admin/papers', [
             'type' => 'thesis', 'title' => 'Shelved Thesis', 'authors' => 'Lim, Ken', 'year' => 2022, 'published' => '1',
             'call_number' => 'TH 2022 BSIT-012', 'copy_status' => 'borrowed',
         ])->assertRedirect('/admin/papers');
         $p = Paper::where('title', 'Shelved Thesis')->firstOrFail();
-        $this->assertSame(['TH 2022 BSIT-012', 'borrowed'], [$p->call_number, $p->copy_status]);
-        $this->get("/papers/{$p->id}")->assertSee('Printed copy')->assertSee('Borrowed')->assertSee('Shelf TH 2022 BSIT-012');
-        $this->actingAs($lib)->post('/admin/papers', ['type' => 'thesis', 'title' => 'Bad Status', 'authors' => 'Lim, Ken', 'year' => 2022, 'copy_status' => 'lost'])
-            ->assertSessionHasErrors('copy_status');
+        $this->assertSame([null, null], [$p->call_number, $p->copy_status]);
+
+        // Values saved before the boxes were removed stay in the database but aren't shown on the paper's page.
+        $p->forceFill(['call_number' => 'TH 2022 BSIT-012', 'copy_status' => 'borrowed'])->save();
+        $this->get("/papers/{$p->id}")->assertOk()->assertDontSee('Printed copy')->assertDontSee('Borrowed')->assertDontSee('TH 2022 BSIT-012');
     }
 
     public function test_collection_report_downloads_as_a_spreadsheet(): void
     {
-        $this->paper(['call_number' => 'CP 2024-001', 'copy_status' => 'available']);
+        $this->paper()->forceFill(['call_number' => 'CP 2024-001', 'copy_status' => 'available'])->save(); // values from before
         $res = $this->actingAs($this->user('librarian'))->get('/admin/papers/report.csv')->assertOk();
         $csv = $res->streamedContent();
         $this->assertStringStartsWith("\xEF\xBB\xBF", $csv); // Excel reads it as UTF-8
         $this->assertStringContainsString('ID,Title,Type,Year,Program,Authors', $csv);
         $this->assertStringContainsString('"Mobile Attendance Monitoring System","Capstone project",2024', $csv);
         $this->assertStringContainsString('"Dela Cruz, Juan; Santos, Maria"', $csv);
-        $this->assertStringContainsString('"CP 2024-001","Available on the shelf"', $csv);
+        // No "Call number" or "Printed copy" columns any more: "Embargo until" is followed by "Views".
+        $this->assertStringContainsString('"Embargo until",Views,"PDF opens"', $csv);
+        foreach (['Call number', 'Printed copy', 'CP 2024-001', 'Available on the shelf'] as $gone) {
+            $this->assertStringNotContainsString($gone, $csv);
+        }
         $this->actingAs($this->user('student'))->get('/admin/papers/report.csv')->assertForbidden();
     }
 }

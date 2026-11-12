@@ -27,10 +27,10 @@
         <td>@include('partials.status-tag')@if ($paper->underEmbargo())<div class="muted small">Embargo to {{ $paper->embargo_until->format('M j, Y') }}</div>@endif</td>
         <td>{{ number_format($paper->views) }}</td>
         <td>{{ number_format($paper->downloads) }}</td>
-        <td class="row-actions">
+        <td><div class="row-actions">
           <a href="{{ route('admin.papers.edit', $paper) }}">Edit</a>
           @if (auth()->user()->isAdmin())<form method="POST" action="{{ route('admin.papers.destroy', $paper) }}" onsubmit="return confirm('Delete this paper? This cannot be undone.')">@csrf @method('DELETE')<button class="linkbtn" type="submit">Delete</button></form>@endif
-        </td>
+        </div></td>
       </tr>
     @endforeach
     </tbody>

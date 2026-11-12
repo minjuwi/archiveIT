@@ -39,9 +39,18 @@ class PaperUpload
         return $out;
     }
 
-    /** Re-run the overlap check after the paper's text changed. */
+    /**
+     * Re-run the overlap check after the paper's text changed. Papers that list an overlap are checked again too:
+     * with one more paper, a phrase they share may turn out to be standard wording (like a title page) after all.
+     */
     public static function checkSimilarity(Paper $paper): void
     {
         $paper->forceFill(['similarity' => $paper->full_text ? Similarity::check($paper) : null])->saveQuietly();
+
+        $listed = Paper::whereKeyNot($paper->id)->whereNotNull('similarity')->get(['id', 'similarity'])
+            ->filter(fn (Paper $p) => ! empty($p->similarity))->modelKeys();
+        foreach (Paper::whereKey($listed)->whereNotNull('full_text')->get() as $other) {
+            $other->forceFill(['similarity' => Similarity::check($other)])->saveQuietly();
+        }
     }
 }

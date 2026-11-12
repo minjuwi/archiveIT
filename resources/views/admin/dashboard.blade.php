@@ -18,7 +18,7 @@
       <tr>
         <td>{{ $p->title }}<div class="muted small">{{ $p->type_label }} · {{ $p->year }} · {{ $p->status_label }}</div></td>
         <td>@foreach ($p->missingItems() as $m)<span class="tag tag-warn">{{ $m }}</span> @endforeach</td>
-        <td class="row-actions"><a href="{{ route('admin.papers.edit', $p) }}">Fix</a></td>
+        <td><div class="row-actions"><a href="{{ route('admin.papers.edit', $p) }}">Fix</a></div></td>
       </tr>
     @endforeach
     </tbody>

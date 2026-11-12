@@ -54,7 +54,7 @@
           @else<span class="tag tag-ok">Active</span>@endif
           @if ($u->must_change_password)<div class="muted small">Must set a new password</div>@endif
         </td>
-        <td class="row-actions">
+        <td><div class="row-actions">
           @unless ($self)
             <form method="POST" action="{{ route('admin.users.reset-password', $u) }}" onsubmit="return confirm('Give {{ addslashes($u->name) }} a temporary password? Their current password stops working.')">@csrf<button class="linkbtn" type="submit">Reset password</button></form>
             <form method="POST" action="{{ route('admin.users.active', $u) }}" @unless ($u->isDeactivated()) onsubmit="return confirm('Deactivate {{ addslashes($u->name) }}? They will be signed out and cannot sign in until reactivated.')" @endunless>@csrf<button class="linkbtn" type="submit">{{ $u->isDeactivated() ? 'Reactivate' : 'Deactivate' }}</button></form>
@@ -79,7 +79,7 @@
           @else
             <span class="muted small">This is you</span>
           @endunless
-        </td>
+        </div></td>
       </tr>
     @endforeach
     </tbody>

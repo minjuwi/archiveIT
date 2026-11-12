@@ -14,8 +14,10 @@ class Paper extends Model
     protected $fillable = [
         'title', 'type', 'year', 'adviser', 'program_id', 'abstract', 'pdf_path',
         'published', 'full_text', 'title_key', 'status',
-        'embargo_until', 'access', 'similarity', 'published_at', 'call_number', 'copy_status',
+        'embargo_until', 'access', 'similarity', 'published_at',
     ];
+    // (The papers table still has call_number and copy_status columns from when the form had "Shelf / call number" and
+    // "Printed copy". Nothing shows or saves them now; they were kept so values entered back then aren't lost.)
 
     /**
      * Paper states and the label shown for each. Papers left in a step of the removed student-submission
@@ -25,9 +27,6 @@ class Paper extends Model
 
     /** Who may open the full PDF. null on a paper means "use the site default". */
     public const ACCESS = ['public' => 'Anyone', 'members' => 'Signed-in users', 'private' => 'Library staff only'];
-
-    /** The printed copy in the library. null = no printed copy recorded. */
-    public const COPY_STATUSES = ['available' => 'Available on the shelf', 'borrowed' => 'Borrowed', 'missing' => 'Missing'];
 
     protected function casts(): array
     {

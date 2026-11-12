@@ -35,7 +35,9 @@ class AdminDashboardController extends Controller
         return view('admin.audit', [
             'logs' => $logs,
             'action' => $action,
-            'groups' => ['paper' => 'Papers', 'program' => 'Programs', 'keyword' => 'Keywords', 'author' => 'Authors', 'user' => 'Users'],
+            // No Keywords or Authors filter: keywords are picked automatically and authors are typed with the paper,
+            // so they are never an audit entry of their own (a paper's entry covers them).
+            'groups' => ['paper' => 'Papers', 'program' => 'Programs', 'user' => 'Users'],
         ]);
     }
 }
