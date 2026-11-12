@@ -24,7 +24,9 @@ class SiteController extends Controller
             'trending' => Paper::published()->select('papers.*')
                 ->joinSub(Stats::recent(30), 's', 's.paper_id', '=', 'papers.id')
                 ->with(['authors', 'program'])->withCount('citedBy')->orderByDesc('s.hits')->limit(4)->get(),
-            'popular' => Keyword::whereHas('papers', $pub)->withCount(['papers' => $pub])->orderByDesc('papers_count')->orderBy('name')->limit(5)->get(),
+            // "Explore keywords" under the search bar: 5 picked at random on every visit, from the published papers'
+            // keywords, so every topic gets a turn (not only the ones most papers share).
+            'explore' => Keyword::whereHas('papers', $pub)->inRandomOrder()->limit(5)->get(),
             // No "authors with the most papers": each student writes one thesis or capstone project, so a ranking means nothing.
         ]);
     }

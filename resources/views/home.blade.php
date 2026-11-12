@@ -6,8 +6,8 @@
     <h1>Find the thesis and capstone work of our campus</h1>
     <p class="hero-sub">Search the research of {{ config('archiveit.campus') }} by title, author, adviser, or keyword.</p>
     @include('partials.search')
-    @if ($popular->isNotEmpty())
-      <p class="popular">Popular keywords: @foreach ($popular as $k)<a href="{{ route('browse.keyword', $k->slug) }}">{{ $k->name }}</a>@endforeach</p>
+    @if ($explore->isNotEmpty())
+      <p class="popular">Explore keywords: @foreach ($explore as $k)<a href="{{ route('browse.keyword', $k->slug) }}">{{ $k->name }}</a>@endforeach</p>
     @endif
   </div>
 </section>
