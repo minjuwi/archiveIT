@@ -31,7 +31,7 @@ class RegisterProgramTest extends TestCase
     {
         return $this->post('/register', [
             'name' => 'Ana Santos', 'email' => 'ana@example.com', 'department' => $program,
-            'password' => 'Strong123', 'password_confirmation' => 'Strong123',
+            'password' => 'Strong123', 'password_confirmation' => 'Strong123', 'privacy' => '1',
         ]);
     }
 

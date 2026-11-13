@@ -19,7 +19,8 @@ class User extends Authenticatable
 
     protected function casts(): array
     {
-        return ['email_verified_at' => 'datetime', 'password' => 'hashed', 'must_change_password' => 'boolean', 'deactivated_at' => 'datetime'];
+        // privacy_agreed_at: when they ticked the Privacy Notice box on Sign up. Set by AuthController, never fillable.
+        return ['email_verified_at' => 'datetime', 'password' => 'hashed', 'must_change_password' => 'boolean', 'deactivated_at' => 'datetime', 'privacy_agreed_at' => 'datetime'];
     }
 
     /** "Ana Santos" -> "Ana" ("Santos, Ana" -> "Santos"): the account button in the top bar. */

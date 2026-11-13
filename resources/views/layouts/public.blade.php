@@ -84,7 +84,7 @@
     <div class="wrap">
       <p class="footer-title">ArchiveIT</p>
       <p>The thesis and capstone repository of {{ config('archiveit.campus') }}.</p>
-      <p class="footer-small">© {{ now()->year }} {{ config('archiveit.campus') }}.</p>
+      <p class="footer-small">© {{ now()->year }} {{ config('archiveit.campus') }}. <span aria-hidden="true">·</span> <a href="{{ route('privacy') }}" data-privacy>Privacy Notice</a></p>
     </div>
   </footer>
 </div>
@@ -171,6 +171,45 @@
   d.addEventListener('click', function (e) {
     // A click outside the window, on × or Close, or on View PDF (the PDF viewer opens in its place) closes it.
     if (e.target === d || e.target.closest('[data-av-close]') || e.target.closest('[data-pdf]')) d.close();
+  });
+})();
+</script>
+{{-- The Privacy Notice window: the Privacy Notice links (data-privacy, in the footer and on Sign up) open it over the
+     page like the Abstract window, so nobody leaves the page they're on. Without JavaScript the links open /privacy. --}}
+<dialog id="privacy-viewer" class="abstract-viewer privacy-viewer" aria-labelledby="pv-title">
+  <div class="av-body">
+    <div class="av-head">
+      <span class="av-label">Privacy</span>
+      <button type="button" class="av-x" data-pv-close aria-label="Close">&times;</button>
+    </div>
+    <h2 id="pv-title" class="av-title">Privacy Notice</h2>
+    <div class="privacy">@include('partials.privacy-notice', ['level' => 3])</div>
+  </div>
+  <div class="av-actions">
+    {{-- Sign up only: "I agree" ticks the form's Privacy Notice box and closes the window --}}
+    @if (request()->routeIs('register'))<button type="button" class="btn" data-pv-agree>I agree</button>@endif
+    <button type="button" class="btn btn-ghost av-close" data-pv-close>Close</button>
+  </div>
+</dialog>
+<script>
+// Privacy Notice links open the window above. It closes with ×, Close, Esc or a click outside it, and on Sign up with
+// "I agree" too, which ticks the box. Ctrl/Cmd-click still opens the /privacy page in a new tab.
+(function () {
+  var d = document.getElementById('privacy-viewer');
+  if (!d || !d.showModal) return;
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest('a[data-privacy]');
+    if (!a || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    // The page's scrollbar is hidden while the window is open; keep its room so the page doesn't shift sideways.
+    document.documentElement.style.setProperty('--scrollbar-gap', (window.innerWidth - document.documentElement.clientWidth) + 'px');
+    d.showModal();
+    d.querySelector('.av-body').scrollTop = 0;
+  });
+  d.addEventListener('click', function (e) {
+    var agree = e.target.closest('[data-pv-agree]'), box = document.querySelector('input[name=privacy]');
+    if (agree && box) { box.checked = true; box.dispatchEvent(new Event('change', { bubbles: true })); }
+    if (e.target === d || agree || e.target.closest('[data-pv-close]')) d.close();
   });
 })();
 </script>

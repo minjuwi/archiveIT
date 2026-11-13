@@ -13,10 +13,31 @@ class ExploreKeywordsTest extends TestCase
     /** The keyword names listed under the search bar, in order. */
     private function shown(string $html): array
     {
-        preg_match('/<p class="popular">Explore keywords: (.*?)<\/p>/s', $html, $line);
-        preg_match_all('/<a href="[^"]*">([^<]+)<\/a>/', $line[1] ?? '', $links);
+        preg_match_all('/<a href="[^"]*">([^<]+)<\/a>/', $this->line($html), $links);
 
         return $links[1];
+    }
+
+    /** The HTML of the "Explore keywords" line, after the label. */
+    private function line(string $html): string
+    {
+        preg_match('/<p class="popular">Explore keywords:\s*(.*?)<\/p>/s', $html, $line);
+
+        return $line[1] ?? '';
+    }
+
+    public function test_the_keywords_can_wrap_onto_the_next_line_on_a_phone(): void
+    {
+        foreach (['agriculture', 'barangay', 'catering', 'enrollment', 'flood'] as $word) {
+            $this->paper(['title' => "A Study About {$word}"], 'Cruz, Ana', $word);
+        }
+
+        $line = $this->line($this->get('/')->assertOk()->getContent());
+
+        // Links printed back to back ("</a><a") are one long word to the browser. It can't start a new line between
+        // them, so on a phone the five keywords ran off the right edge of the screen.
+        $this->assertCount(5, $this->shown('<p class="popular">Explore keywords: ' . $line . '</p>'));
+        $this->assertStringNotContainsString('</a><a', $line);
     }
 
     public function test_the_home_page_shows_five_random_keywords_from_published_papers(): void

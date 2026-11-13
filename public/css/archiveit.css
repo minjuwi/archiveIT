@@ -54,7 +54,7 @@ h3 { font-size: 1.2rem; }
 .hero h1 { color: var(--white); }
 .hero-sub { color: #f0dede; font-size: 1.125rem; margin: 0 0 1.75rem; max-width: 56ch; }
 .popular { margin: 1rem 0 0; color: #f0dede; font-size: .95rem; }
-.popular a { color: var(--gold); margin-right: .75rem; }
+.popular a { color: var(--gold); margin-right: .5rem; } /* plus the space between the links: about the old .75rem gap */
 
 .search { display: flex; gap: .5rem; }
 .search input[type="search"], .search input[type="text"], .search input:not([type]) { flex: 1; min-width: 0; font: 1.05rem var(--sans); padding: .9rem 1rem; border: 2px solid transparent; border-radius: 4px; background: var(--white); color: var(--ink); }
@@ -80,6 +80,16 @@ h3 { font-size: 1.2rem; }
 .link { font-weight: 600; white-space: nowrap; }
 .page-head { margin-bottom: 1.5rem; border-bottom: 1px solid var(--line); padding-bottom: 1.25rem; }
 .page-head p { margin: 0; }
+/* Privacy Notice page (/privacy): a comfortable reading width with headed sections */
+.privacy { max-width: 70ch; }
+.privacy h2 { font-size: 1.3rem; color: var(--maroon); margin: 1.75rem 0 .5rem; }
+.privacy h2:first-child { margin-top: 0; }
+.privacy-intro { color: var(--muted); margin-top: 0; }
+.privacy ul { margin: 0 0 .5rem; padding-left: 1.25rem; }
+.privacy li { margin: 0 0 .45rem; }
+.privacy-updated { margin-top: 2rem; color: var(--muted); font-size: .9rem; }
+.privacy-back-top { margin: 0 0 1rem; }
+.privacy-back { margin: 1.5rem 0 0; }
 
 /* ---------- paper list ---------- */
 .paper { padding: 1.1rem 0; border-bottom: 1px solid var(--line); max-width: 78ch; }
@@ -176,7 +186,9 @@ body.admin { display: grid; grid-template-columns: 230px 1fr; min-height: 100vh;
 .admin-body { padding: 1.75rem; }
 .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.25rem; flex-wrap: wrap; }
 .toolbar .search-inline { margin: 0; }
-.table-wrap { overflow-x: auto; background: var(--white); border: 1px solid var(--line); border-radius: 4px; margin-top: 1rem; }
+/* position: relative keeps the tables' hidden "Actions" headings (.sr-only) inside the box, so on a phone they can't
+   stretch the page sideways; the table itself swipes inside the box. */
+.table-wrap { position: relative; overflow-x: auto; background: var(--white); border: 1px solid var(--line); border-radius: 4px; margin-top: 1rem; }
 table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: .75rem 1rem; border-bottom: 1px solid var(--line); vertical-align: top; }
 th { font-size: .85rem; color: var(--muted); font-weight: 600; background: #fbf9f5; }
@@ -268,6 +280,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .auth-btn-full { width: 100%; margin-bottom: 10px; text-align: center; }
 .auth-links { line-height: 1.8; }
 .auth-page .err { color: var(--auth-maroon); font-size: 13px; margin: 8px 0; font-weight: 700; }
+/* Sign up: "I have read and agree to the Privacy Notice" (looks like Keep me signed in; the sentence may wrap on phones) */
+.auth-page .signin .auth-agree { align-items: flex-start; line-height: 1.5; margin: 16px 0 6px; }
+.auth-page .signin .auth-agree input { flex: none; margin-top: 1px; }
+.auth-page .signin .auth-agree a { text-decoration: underline; }
 .auth-success { background: rgba(212,175,55,.16); border-left: 4px solid var(--auth-gold); padding: 10px 12px; margin: 8px 0 12px; color: var(--auth-ink); }
 .auth-demo-note { color: var(--auth-mute); text-align: center; font-size: 12px; line-height: 1.6; margin: 14px 0 0; }
 
@@ -280,7 +296,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .search { flex-direction: column; }
   .search .btn { width: 100%; text-align: center; }
   .field-row { grid-template-columns: 1fr; }
-  .admin-shell { grid-template-columns: 1fr; }
+  .admin-shell { grid-template-columns: minmax(0, 1fr); } /* not plain 1fr: a wide table must swipe inside its box, not widen the page */
   .admin-shell .side { display: flex; align-items: center; flex-wrap: wrap; min-height: 0; padding: .5rem 1rem; position: static; height: auto; overflow: visible; }
   .admin-shell .side-brand { padding: 0 1rem 0 0; }
   .admin-shell .side nav { display: flex; flex-wrap: wrap; }
@@ -507,9 +523,26 @@ html:has(.abstract-viewer[open]) { overflow: hidden; padding-right: var(--scroll
 .av-actions #av-pdf:empty { display: none; }
 .av-actions .chip-btn { display: inline-flex; align-items: center; gap: .4rem; padding: .7rem 1.25rem; border: 2px solid var(--maroon); border-radius: 4px; background: transparent; color: var(--maroon); font: 600 1rem var(--sans); }
 .av-actions .av-close { margin-left: auto; }
+/* The Privacy Notice window (layouts/public) uses the Abstract window's look, with the notice's sections inside */
+.privacy-viewer .privacy { max-width: none; }
+.privacy-viewer .privacy h3 { font-size: 1.1rem; color: var(--maroon); margin: 1.25rem 0 .4rem; }
+.privacy-viewer .privacy p, .privacy-viewer .privacy li { line-height: 1.65; }
+.privacy-viewer .privacy-updated { margin-top: 1.25rem; }
 @media (max-width: 600px) {
-  .abstract-viewer { width: 100vw; max-width: 100vw; max-height: 92vh; margin: auto 0 0; border-radius: 16px 16px 0 0; }
+  /* dvh: the height you can see right now, so the browser's own toolbars can't hide the top of the window */
+  .abstract-viewer { width: 100vw; max-width: 100vw; max-height: 92vh; max-height: 92dvh; margin: auto 0 0; border-radius: 16px 16px 0 0; }
   .av-body, .av-actions { padding-left: 1rem; padding-right: 1rem; }
+  /* The × is a round button, big enough for a thumb (a phone has no hover to show that it is a button). */
+  .av-x { display: inline-flex; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; margin: -.4rem -.4rem -.4rem 0; padding: 0; border-radius: 50%; background: var(--paper); color: var(--ink); }
+  /* The buttons fill the width: Read the full paper and the PDF button share the first row (or take a row each when
+     they don't fit), and Close gets the whole last row instead of hanging alone on the right. */
+  .av-actions { gap: .5rem; }
+  .av-actions > #av-open, .av-actions > #av-pdf { flex: 1 1 auto; }
+  .av-actions > #av-open { text-align: center; }
+  .av-actions > #av-pdf { display: flex; }
+  .av-actions #av-pdf > * { flex: 1; justify-content: center; }
+  .av-actions .av-close { flex: 1 1 100%; margin-left: 0; }
+  .av-actions > [data-pv-agree] { flex: 1 1 100%; text-align: center; } /* Privacy Notice window on Sign up: I agree, then Close */
 }
 .role-librarian { border-color: rgba(90, 0, 0, .25); } /* white label: a faint edge so it shows on white tables (Admin > Users) */
 

@@ -96,9 +96,16 @@ class AuthController extends Controller
             // The program comes from the dropdown (Admin > Programs); free text only while no programs exist yet.
             'department' => ['required', 'string', 'max:255', ...(Program::exists() ? [Rule::exists('programs', 'name')] : [])],
             'password' => ['required', 'string', 'confirmed', Password::defaults()],
-        ], ['department.required' => 'Choose your program.', 'department.exists' => 'Choose your program from the list.']);
+            // Data Privacy Act of 2012: no account until the student ticks "I agree to the Privacy Notice" (/privacy).
+            'privacy' => 'accepted',
+        ], [
+            'department.required' => 'Choose your program.', 'department.exists' => 'Choose your program from the list.',
+            'privacy.accepted' => 'Check the box to agree to the Privacy Notice.',
+        ]);
+        unset($data['privacy']);
         $user = new User($data);
         $user->role = 'student';
+        $user->privacy_agreed_at = now(); // the time they agreed comes from the server, never from the form
         $user->save();
 
         Auth::login($user);

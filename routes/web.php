@@ -41,6 +41,9 @@ Route::controller(SiteController::class)->group(function () {
     Route::get('/papers/{paper}/versions', 'versions')->whereNumber('paper')->name('papers.versions');
 });
 
+// The Privacy Notice (Data Privacy Act of 2012), linked in the footer of every public page and on Sign up.
+Route::view('/privacy', 'privacy')->name('privacy');
+
 // Citation files for reference managers (Zotero, Mendeley, EndNote)
 Route::controller(CitationController::class)->group(function () {
     // One paper's BibTeX / RIS download from its Cite box (the search and My library exports were removed).

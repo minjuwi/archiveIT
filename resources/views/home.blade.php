@@ -7,7 +7,13 @@
     <p class="hero-sub">Search the research of {{ config('archiveit.campus') }} by title, author, adviser, or keyword.</p>
     @include('partials.search')
     @if ($explore->isNotEmpty())
-      <p class="popular">Explore keywords: @foreach ($explore as $k)<a href="{{ route('browse.keyword', $k->slug) }}">{{ $k->name }}</a>@endforeach</p>
+      {{-- One link per line, so there is a space between them: on a phone the keywords can then wrap onto the next line.
+           Printed back to back they were one long word to the browser and ran off the right edge of the screen. --}}
+      <p class="popular">Explore keywords:
+        @foreach ($explore as $k)
+          <a href="{{ route('browse.keyword', $k->slug) }}">{{ $k->name }}</a>
+        @endforeach
+      </p>
     @endif
   </div>
 </section>
