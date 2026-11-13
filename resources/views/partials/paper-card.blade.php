@@ -16,7 +16,7 @@
     <a class="chip-btn" href="{{ route('papers.related', $paper) }}">Related articles</a>
     @auth
       @php($saved = in_array($paper->id, auth()->user()->savedIds()))
-      <form method="POST" action="{{ route('library.toggle', $paper) }}">@csrf<button type="submit" @class(['chip-btn', 'saved' => $saved])>{{ $saved ? '★ Saved' : '☆ Save' }}</button></form>
+      <form method="POST" action="{{ route('library.toggle', $paper) }}" data-save>@csrf<button type="submit" @class(['chip-btn', 'saved' => $saved])>{{ $saved ? '★ Saved' : '☆ Save' }}</button></form>
     @else
       <a class="chip-btn" href="{{ route('login') }}">☆ Save</a>
     @endauth

@@ -198,6 +198,12 @@ tr:last-child td { border-bottom: 0; }
 .row-actions { display: flex; gap: 1rem; white-space: nowrap; }
 .row-actions form { margin: 0; }
 .flash { background: #e6f2ea; border-left: 4px solid var(--ok); padding: .6rem .9rem; margin: 0 0 1.25rem; }
+/* Pop-up message at the bottom of the screen (layouts/public), e.g. "★ Saved to your library." after Save */
+.toast { position: fixed; left: 50%; bottom: 1.5rem; z-index: 60; display: flex; flex-wrap: wrap; align-items: center; gap: .35rem 1rem; width: max-content; max-width: calc(100vw - 2rem); padding: .8rem 1.1rem; border-radius: 8px; background: var(--dark); color: var(--white); box-shadow: 0 10px 30px rgba(40, 10, 10, .3); opacity: 0; transform: translate(-50%, 1rem); pointer-events: none; transition: opacity .2s ease-out, transform .2s ease-out; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.toast a { color: var(--gold); font-weight: 600; }
+/* My library: a paper removed with ★ Saved fades out before it leaves the list */
+.library .leaving { opacity: 0; transition: opacity .25s ease-out; }
 
 .login-page { display: grid; place-items: center; min-height: 100vh; background: var(--maroon-deep); padding: 1.25rem; }
 .login-card { background: var(--paper); width: min(400px, 100%); padding: 2rem; border-top: 5px solid var(--gold); border-radius: 4px; }

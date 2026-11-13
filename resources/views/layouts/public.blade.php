@@ -213,6 +213,76 @@
   });
 })();
 </script>
+@auth
+{{-- Pop-up message at the bottom of the screen, e.g. "★ Saved to your library." after Save, with a My library link.
+     Empty until there is something to say; role="status" lets screen readers read the message out. --}}
+<div id="toast" class="toast" role="status" aria-live="polite" data-library="{{ route('library.index') }}"></div>
+<script>
+// Save / ★ Saved (paper cards and paper pages) saves without reloading, so you stay where you were, and the pop-up
+// above says it worked. On My library a paper you remove leaves the list. If anything goes wrong (for example you
+// were signed out in the meantime), the form is sent the normal way instead.
+(function () {
+  var toast = document.getElementById('toast');
+  if (!toast || !window.fetch) return;
+  var timer;
+  function show(message) {
+    toast.textContent = '';
+    var text = document.createElement('span');
+    text.textContent = message;
+    toast.appendChild(text);
+    if (location.pathname !== new URL(toast.dataset.library).pathname) {
+      var link = document.createElement('a');
+      link.href = toast.dataset.library;
+      link.textContent = 'Open My library';
+      toast.appendChild(link);
+    }
+    toast.classList.add('show');
+    clearTimeout(timer);
+    timer = setTimeout(function () {
+      toast.classList.remove('show');
+      timer = setTimeout(function () { toast.textContent = ''; }, 300); // emptied once it has faded out
+    }, 4000);
+  }
+  document.addEventListener('submit', function (e) {
+    var form = e.target.closest('form[data-save]');
+    if (!form) return;
+    e.preventDefault();
+    var button = form.querySelector('button');
+    if (button.disabled) return;
+    button.disabled = true;
+    button.textContent = button.classList.contains('saved') ? 'Removing…' : 'Saving…'; // at once, even if the site is slow
+    fetch(form.action, { method: 'POST', body: new FormData(form), credentials: 'same-origin',
+      headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (res) {
+        // A paper can be on the page twice (Latest papers and Trending this month): all its Save buttons change.
+        document.querySelectorAll('form[data-save]').forEach(function (f) {
+          if (f.action !== form.action) return;
+          var b = f.querySelector('button');
+          b.textContent = res.saved ? '★ Saved' : '☆ Save';
+          b.classList.toggle('saved', res.saved);
+        });
+        show((res.saved ? '★ ' : '') + res.message);
+        // My library: the paper leaves the list with its note; when none are left, its empty message takes their place.
+        var card = form.closest('.library .paper');
+        if (card && !res.saved) {
+          var note = card.nextElementSibling && card.nextElementSibling.matches('.lib-note') ? card.nextElementSibling : null;
+          card.classList.add('leaving');
+          if (note) note.classList.add('leaving');
+          setTimeout(function () {
+            card.remove();
+            if (note) note.remove();
+            var empty = document.getElementById('library-empty');
+            if (empty && !document.querySelector('.library .paper')) empty.replaceWith(empty.content.cloneNode(true));
+          }, 250);
+        }
+      })
+      .catch(function () { form.submit(); })
+      .then(function () { button.disabled = false; });
+  });
+})();
+</script>
+@endauth
 <script>
 (function () {
   document.addEventListener('click', function (e) {

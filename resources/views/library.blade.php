@@ -57,6 +57,9 @@
 
     <div>
       @if ($folder)<h2>{{ $folder->name }}</h2>@endif
+      @php($emptyState = $folder
+        ? ['title' => 'This folder is empty', 'body' => 'Open “Add a note or move to a folder” under any saved paper to put it here.']
+        : ['title' => 'Nothing saved yet', 'body' => 'Use Save on any paper to keep it here.'])
       @forelse ($papers as $paper)
         @include('partials.paper-card')
         <details class="lib-note" @if ($paper->pivot->note) open @endif>
@@ -75,10 +78,11 @@
           </form>
         </details>
       @empty
-        @include('partials.empty', $folder
-          ? ['title' => 'This folder is empty', 'body' => 'Open “Add a note or move to a folder” under any saved paper to put it here.']
-          : ['title' => 'Nothing saved yet', 'body' => 'Use Save on any paper to keep it here.'])
+        @include('partials.empty', $emptyState)
       @endforelse
+      {{-- Put in place of the list when its last paper is removed with ★ Saved (layouts/public), so the page doesn't
+           reload and the "Removed from your library." pop-up stays on screen. --}}
+      @if ($papers->isNotEmpty())<template id="library-empty">@include('partials.empty', $emptyState)</template>@endif
     </div>
   </div>
 </section>

@@ -74,12 +74,19 @@ class LibraryController extends Controller
         return view('library-bibliography', compact('entries', 'folder', 'style', 'heading', 'papers'));
     }
 
-    public function toggle(Paper $paper)
+    /**
+     * Save / ★ Saved. The page's script asks for JSON, so the page stays where it is and shows a pop-up
+     * (layouts/public); without JavaScript the page reloads with the message on top.
+     */
+    public function toggle(Request $request, Paper $paper)
     {
         abort_unless($paper->published, 404);
-        $result = auth()->user()->library()->toggle($paper->id);
+        $saved = count(auth()->user()->library()->toggle($paper->id)['attached']) > 0;
+        $message = $saved ? 'Saved to your library.' : 'Removed from your library.';
 
-        return back()->with('status', count($result['attached']) ? 'Saved to your library.' : 'Removed from your library.');
+        return $request->expectsJson()
+            ? response()->json(['saved' => $saved, 'message' => $message])
+            : back()->with('status', $message);
     }
 
     /** Move a saved paper to a folder and/or change its private note. */

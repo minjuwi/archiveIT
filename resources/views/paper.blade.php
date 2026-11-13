@@ -24,7 +24,7 @@
   <div class="actions">
     <button type="button" class="chip-btn" data-open="cite">Cite</button>
     @auth
-      <form class="inline-form" method="POST" action="{{ route('library.toggle', $paper) }}">@csrf<button type="submit" @class(['chip-btn', 'saved' => $saved])>{{ $saved ? '★ Saved' : '☆ Save' }}</button></form>
+      <form class="inline-form" method="POST" action="{{ route('library.toggle', $paper) }}" data-save>@csrf<button type="submit" @class(['chip-btn', 'saved' => $saved])>{{ $saved ? '★ Saved' : '☆ Save' }}</button></form>
     @else
       <a class="chip-btn" href="{{ route('login') }}">☆ Save</a>
     @endauth
