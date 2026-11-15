@@ -571,5 +571,5 @@ html:has(.abstract-viewer[open]) { overflow: hidden; padding-right: var(--scroll
 .confirm-box h2 { font-size: 1.15rem; margin: 0 0 .5rem; }
 .confirm-box p { margin: 0 0 .9rem; }
 .confirm-box label { display: block; margin-bottom: .3rem; }
-.confirm-box input[type="password"] { width: 100%; padding: .6rem .75rem; border: 1px solid #cdbfae; border-radius: 4px; font: 1rem var(--sans); }
+.confirm-box input[type="password"], .confirm-box input[type="text"] { width: 100%; padding: .6rem .75rem; border: 1px solid #cdbfae; border-radius: 4px; font: 1rem var(--sans); }
 .confirm-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }

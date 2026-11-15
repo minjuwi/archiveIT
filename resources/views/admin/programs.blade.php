@@ -16,6 +16,20 @@
       <tr>
         <td>{{ $p->name }}</td><td>{{ $p->papers_count }}</td>
         <td><div class="row-actions">
+          @php($editBag = $errors->getBag("edit-program-{$p->id}"))
+          <button class="linkbtn" type="button" data-open="edit-program-{{ $p->id }}">Edit</button>
+          {{-- Rename (a typo, or a new official name). The papers and students in it keep it; the web address stays. --}}
+          <dialog id="edit-program-{{ $p->id }}" class="confirm-box" aria-labelledby="edit-program-{{ $p->id }}-title" @if ($editBag->any()) data-open-now @endif>
+            <form method="POST" action="{{ route('admin.programs.update', $p) }}">
+              @csrf @method('PUT')
+              <h2 id="edit-program-{{ $p->id }}-title">Rename program</h2>
+              <label for="edit-program-{{ $p->id }}-name">Program name</label>
+              <input id="edit-program-{{ $p->id }}-name" type="text" name="new_name" value="{{ $editBag->any() ? old('new_name') : $p->name }}" maxlength="255" required>
+              @if ($editBag->has('new_name'))<p class="error">{{ $editBag->first('new_name') }}</p>@endif
+              <p class="muted small">Its papers stay in this program, and students who chose it will see the new name.</p>
+              <div class="confirm-actions"><button class="btn" type="submit">Save name</button><button class="btn btn-ghost" type="button" data-close>Cancel</button></div>
+            </form>
+          </dialog>
           @php($bag = $errors->getBag("delete-program-{$p->id}"))
           <button class="linkbtn linkbtn-danger" type="button" data-open="delete-program-{{ $p->id }}">Delete</button>
           {{-- Like deleting a paper or an account: what happens, then the person's own password. --}}

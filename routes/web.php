@@ -104,6 +104,7 @@ Route::prefix('admin')->name('admin.')->middleware(EnsureStaff::class)->group(fu
         Route::delete('papers/{paper}', 'destroy')->middleware([EnsureAdmin::class, 'throttle:10,1'])->name('papers.destroy'); // asks for the admin's password; slows guessing
         Route::get('programs', 'programs')->name('programs.index');
         Route::post('programs', 'addProgram')->name('programs.store');
+        Route::put('programs/{program}', 'renameProgram')->name('programs.update'); // Edit: fix a program's name
         Route::delete('programs/{program}', 'deleteProgram')->middleware('throttle:10,1')->name('programs.destroy'); // asks for your password; slows guessing
     });
 

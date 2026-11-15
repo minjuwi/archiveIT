@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AuditLog;
 use App\Models\Paper;
 use App\Models\Program;
+use App\Models\User;
 use App\Services\PaperUpload;
 use App\Services\ImageText;
 use App\Services\PdfText;
@@ -209,6 +210,33 @@ class AdminController extends Controller
         AuditLog::record('program.created', Program::create(['name' => $name, 'slug' => Str::slug($name)]), $name);
 
         return back()->with('status', 'Program added.');
+    }
+
+    /**
+     * Librarians and admins: fix a program's name (Edit on Admin > Programs). Its papers stay in it, and students who
+     * chose it get the new name (they keep the name as text). The web address (slug) stays the same, so links and saved
+     * searches keep working.
+     */
+    public function renameProgram(Request $request, Program $program)
+    {
+        $data = $request->validateWithBag("edit-program-{$program->id}", ['new_name' => ['required', 'string', 'max:255',
+            function ($attribute, $value, $fail) use ($program) {
+                if (Program::whereKeyNot($program->id)->whereRaw('LOWER(name) = ?', [mb_strtolower(trim($value))])->exists()) {
+                    $fail('That program is already listed.');
+                }
+            }]], ['new_name.required' => 'Enter a program name.']);
+        $old = $program->name;
+        $new = trim($data['new_name']);
+        if ($new === $old) {
+            return back();
+        }
+        DB::transaction(function () use ($program, $old, $new) {
+            $program->update(['name' => $new]);
+            User::where('department', $old)->update(['department' => $new]);
+            AuditLog::record('program.renamed', $program, "{$old} → {$new}");
+        });
+
+        return back()->with('status', 'Program renamed.');
     }
 
     /** Librarians and admins. The pop-up on Admin > Programs says how many papers lose it, and asks for their password. */
