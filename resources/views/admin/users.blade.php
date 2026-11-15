@@ -92,12 +92,7 @@
 document.addEventListener('click', function (e) {
   var b = e.target.closest('[data-copy-temp]');
   if (b) navigator.clipboard.writeText(document.getElementById('temp-pw').textContent).then(function () { b.textContent = 'Copied'; });
-  var open = e.target.closest('[data-open]');
-  if (open) document.getElementById(open.dataset.open).showModal();
-  var close = e.target.closest('dialog [data-close]');
-  if (close) close.closest('dialog').close();
 });
-// A wrong password brings its pop-up straight back, with the message.
-document.querySelectorAll('dialog[data-open-now]').forEach(function (d) { d.showModal(); });
+// The Delete pop-ups open and close through the shared script in layouts/admin.
 </script>
 @endsection

@@ -42,6 +42,15 @@
 <script>
 // Back after signing out must not bring an admin page back from the browser's memory.
 window.addEventListener('pageshow', function (e) { if (e.persisted) location.reload(); });
+// Pop-ups that ask before a permanent step (Delete account on Users, Delete on Papers): a [data-open] button opens
+// one, its [data-close] button closes it, and after a wrong password it opens again by itself with the message.
+document.addEventListener('click', function (e) {
+  var open = e.target.closest('[data-open]'), box = open && document.getElementById(open.dataset.open);
+  if (box && box.showModal && !box.open) box.showModal();
+  var close = e.target.closest('dialog [data-close]');
+  if (close) close.closest('dialog').close();
+});
+document.querySelectorAll('dialog[data-open-now]').forEach(function (d) { if (d.showModal) d.showModal(); });
 </script>
 @include('partials.menu-script')
 </body>

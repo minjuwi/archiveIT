@@ -177,8 +177,13 @@ class AdminController extends Controller
             : ['ok' => false, 'message' => 'No text was found in the image. Try a clearer, well-lit photo of the abstract page.']);
     }
 
-    public function destroy(Paper $paper)
+    /** Admins only. Permanent (the PDF is erased too), so the pop-up on Admin > Papers asks for the admin's own password. */
+    public function destroy(Request $request, Paper $paper)
     {
+        $request->validateWithBag("delete-paper-{$paper->id}", ['current_password' => 'required|current_password'], [
+            'current_password.required' => 'Enter your own password to confirm it\'s you.',
+            'current_password.current_password' => 'That isn\'t your password.',
+        ]);
         if ($paper->pdf_path) {
             Storage::disk(config('archiveit.pdf_disk'))->delete($paper->pdf_path);
         }
@@ -206,8 +211,13 @@ class AdminController extends Controller
         return back()->with('status', 'Program added.');
     }
 
-    public function deleteProgram(Program $program)
+    /** Librarians and admins. The pop-up on Admin > Programs says how many papers lose it, and asks for their password. */
+    public function deleteProgram(Request $request, Program $program)
     {
+        $request->validateWithBag("delete-program-{$program->id}", ['current_password' => 'required|current_password'], [
+            'current_password.required' => 'Enter your own password to confirm it\'s you.',
+            'current_password.current_password' => 'That isn\'t your password.',
+        ]);
         AuditLog::record('program.deleted', $program, $program->name);
         $program->delete(); // papers keep existing; program_id becomes null
 

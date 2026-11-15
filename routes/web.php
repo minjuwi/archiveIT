@@ -101,10 +101,10 @@ Route::prefix('admin')->name('admin.')->middleware(EnsureStaff::class)->group(fu
         Route::post('papers/abstract', 'abstractFromPdf')->middleware('throttle:20,1')->name('papers.abstract');
         Route::post('papers/abstract-image', 'abstractFromImage')->middleware('throttle:20,1')->name('papers.abstract-image');
         Route::put('papers/{paper}', 'save')->name('papers.update');
-        Route::delete('papers/{paper}', 'destroy')->middleware(EnsureAdmin::class)->name('papers.destroy');
+        Route::delete('papers/{paper}', 'destroy')->middleware([EnsureAdmin::class, 'throttle:10,1'])->name('papers.destroy'); // asks for the admin's password; slows guessing
         Route::get('programs', 'programs')->name('programs.index');
         Route::post('programs', 'addProgram')->name('programs.store');
-        Route::delete('programs/{program}', 'deleteProgram')->name('programs.destroy');
+        Route::delete('programs/{program}', 'deleteProgram')->middleware('throttle:10,1')->name('programs.destroy'); // asks for your password; slows guessing
     });
 
     // No Keywords or Authors pages: ArchiveIT picks keywords from each paper's title and abstract,

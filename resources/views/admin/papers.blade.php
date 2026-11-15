@@ -29,7 +29,23 @@
         <td>{{ number_format($paper->downloads) }}</td>
         <td><div class="row-actions">
           <a href="{{ route('admin.papers.edit', $paper) }}">Edit</a>
-          @if (auth()->user()->isAdmin())<form method="POST" action="{{ route('admin.papers.destroy', $paper) }}" onsubmit="return confirm('Delete this paper? This cannot be undone.')">@csrf @method('DELETE')<button class="linkbtn" type="submit">Delete</button></form>@endif
+          @if (auth()->user()->isAdmin())
+            @php($bag = $errors->getBag("delete-paper-{$paper->id}"))
+            <button class="linkbtn linkbtn-danger" type="button" data-open="delete-paper-{{ $paper->id }}">Delete</button>
+            {{-- Like Delete account on the Users page: what happens, then the admin's own password. Deleting is permanent. --}}
+            <dialog id="delete-paper-{{ $paper->id }}" class="confirm-box" aria-labelledby="delete-paper-{{ $paper->id }}-title" @if ($bag->any()) data-open-now @endif>
+              <form method="POST" action="{{ route('admin.papers.destroy', $paper) }}">
+                @csrf @method('DELETE')
+                <h2 id="delete-paper-{{ $paper->id }}-title">Delete “{{ $paper->title }}”?</h2>
+                <p>It's removed from ArchiveIT for everyone. @if ($paper->pdf_path) Its PDF file is erased too. @endif This can't be undone.</p>
+                <input type="email" value="{{ auth()->user()->email }}" autocomplete="username" hidden>
+                <label for="delete-paper-{{ $paper->id }}-password">Your password <span class="muted small">to confirm it's you</span></label>
+                <input id="delete-paper-{{ $paper->id }}-password" type="password" name="current_password" autocomplete="current-password" required>
+                @if ($bag->has('current_password'))<p class="error">{{ $bag->first('current_password') }}</p>@endif
+                <div class="confirm-actions"><button class="btn btn-danger" type="submit">Delete paper</button><button class="btn btn-ghost" type="button" data-close>Cancel</button></div>
+              </form>
+            </dialog>
+          @endif
         </div></td>
       </tr>
     @endforeach
