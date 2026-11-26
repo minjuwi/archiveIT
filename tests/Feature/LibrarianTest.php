@@ -70,12 +70,9 @@ class LibrarianTest extends TestCase
     public function test_librarians_sign_in_to_the_admin_panel(): void
     {
         $this->user('librarian', ['email' => 'lib@example.com', 'password' => 'Books12345']);
-        foreach (['/login', '/admin/login'] as $page) {
-            $this->app['auth']->forgetGuards();
-            $this->flushSession();
-            $this->get($page);
-            $this->post($page, ['login' => 'lib@example.com', 'password' => 'Books12345'])->assertRedirect('/admin/dashboard');
-        }
+        // Staff sign in at /admin/login; the student page sends them there (SignInPagesTest).
+        $this->get('/admin/login');
+        $this->post('/admin/login', ['login' => 'lib@example.com', 'password' => 'Books12345'])->assertRedirect('/admin/dashboard');
         $this->get('/')->assertSee('Manage papers');
 
         $this->flushSession(); // a different person, so a different browser session

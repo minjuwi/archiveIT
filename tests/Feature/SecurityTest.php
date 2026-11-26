@@ -30,11 +30,13 @@ class SecurityTest extends TestCase
         $this->login('s@example.com', 'Strong123', 'http://localhost/library')->assertRedirect('http://localhost/library');
     }
 
-    public function test_admins_can_use_either_sign_in_page(): void
+    public function test_admins_sign_in_on_the_staff_page_only(): void
     {
         $this->user('admin', ['email' => 'boss@example.com', 'password' => 'Admin12345']);
         $this->user('student', ['email' => 'kid@example.com', 'password' => 'Strong123']);
-        $this->login('boss@example.com', 'Admin12345')->assertRedirect('/admin/dashboard');
+        $this->login('boss@example.com', 'Admin12345')
+            ->assertSessionHasErrors(['login' => 'This is a staff account. Use Staff sign in below.']);
+        $this->assertGuest();
 
         $this->app['auth']->forgetGuards();
         $this->flushSession();

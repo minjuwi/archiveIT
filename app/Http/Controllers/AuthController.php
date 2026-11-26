@@ -40,13 +40,20 @@ class AuthController extends Controller
                 ->withErrors(['login' => 'Sign in with your email address.']);
         }
 
+        // One page per kind of account: /login takes students only, /admin/login (Staff sign in) admins and librarians only.
+        $staffRoles = ['admin', 'librarian'];
         $ok = Auth::attempt([
             'email' => $email,
             'password' => $data['password'],
-            // The main page takes every account; /admin/login takes staff (admins and librarians) only.
-            'role' => $role === 'admin' ? ['admin', 'librarian'] : array_keys(User::ROLES),
+            'role' => $role === 'admin' ? $staffRoles : ['student'],
         ], $request->boolean('remember'));
 
+        // A staff account with the right password on the student page: point them to Staff sign in. Only after a
+        // correct password, so this can't be used to find out which emails are staff accounts.
+        if (! $ok && $role !== 'admin' && Auth::validate(['email' => $email, 'password' => $data['password'], 'role' => $staffRoles])) {
+            return back()->withInput($request->only('login', 'remember'))
+                ->withErrors(['login' => 'This is a staff account. Use Staff sign in below.']);
+        }
         if (! $ok) {
             return back()->withInput($request->only('login', 'remember'))
                 ->withErrors(['login' => 'These credentials do not match our records.']);
