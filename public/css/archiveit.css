@@ -285,6 +285,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .auth-btn:active { transform: translateY(1px); }
 .auth-btn-full { width: 100%; margin-bottom: 10px; text-align: center; }
 .auth-links { line-height: 1.8; }
+.auth-staff-row { margin: .6rem 0 0; padding-top: .6rem; border-top: 1px solid var(--auth-line); font-size: 13px; }
+.auth-page a.auth-staff { color: #6e6060; }
 .auth-page .err { color: var(--auth-maroon); font-size: 13px; margin: 8px 0; font-weight: 700; }
 /* Sign up: "I have read and agree to the Privacy Notice" (looks like Keep me signed in; the sentence may wrap on phones) */
 .auth-page .signin .auth-agree { align-items: flex-start; line-height: 1.5; margin: 16px 0 6px; }

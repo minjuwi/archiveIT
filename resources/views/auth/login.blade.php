@@ -22,6 +22,8 @@
     <div class="auth-links">
       @if ($role === 'student')
         <a href="{{ route('register') }}">Create account</a>
+        {{-- Small and grey, so students still see the main sign-in as the obvious one --}}
+        <p class="auth-staff-row"><a class="auth-staff" href="{{ route('admin.login') }}">Staff sign in</a></p>
       @elseif ($role === 'admin')
         <a href="{{ route('home') }}">Back to the repository</a>
       @endif
