@@ -25,8 +25,9 @@ class DashboardViewsTest extends TestCase
         }
         $this->assertStringContainsString('Most viewed papers', $html);
         $this->assertStringContainsString('41 views · 17 downloads', $html);
-        foreach (['Published papers', 'Drafts (not public yet)', 'Need attention', 'Published papers by program', 'Published papers by year', 'Top keywords'] as $kept) {
+        foreach (['Published papers', 'Drafts (not public yet)', 'Need attention', 'Published papers by program', 'Published papers by year'] as $kept) {
             $this->assertStringContainsString($kept, $html);
         }
+        $this->assertStringNotContainsString('Top keywords', $html); // removed from the dashboard
     }
 }

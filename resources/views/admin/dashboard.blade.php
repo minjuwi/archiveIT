@@ -30,8 +30,7 @@
 <div class="panel-grid">
   <section class="panel"><h2>Published papers by program</h2>@include('partials.hbars', ['rows' => $byProgram])</section>
   <section class="panel"><h2>Published papers by year</h2>@include('partials.hbars', ['rows' => $byYear])</section>
-  <section class="panel"><h2>Top keywords</h2>@include('partials.hbars', ['rows' => $keywords])</section>
-  <section class="panel"><h2>Most viewed papers</h2>
+  <section class="panel panel-wide"><h2>Most viewed papers</h2>
     @if ($mostViewed->isNotEmpty() && $mostViewed->first()->views)
       <ol class="ranked">@foreach ($mostViewed as $p)<li><a href="{{ route('papers.show', $p) }}">{{ $p->title }}</a> <span class="muted small">{{ number_format($p->views) }} views · {{ number_format($p->downloads) }} downloads</span></li>@endforeach</ol>
     @else<p class="muted small">No views recorded yet.</p>@endif

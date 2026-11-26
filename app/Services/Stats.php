@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Models\Keyword;
 use App\Models\Paper;
 use App\Models\Program;
 use Illuminate\Database\Query\Builder;
@@ -46,14 +45,6 @@ class Stats
     {
         return Paper::published()->groupBy('year')->orderBy('year')
             ->select('year', DB::raw('COUNT(*) AS n'))->pluck('n', 'year');
-    }
-
-    public static function topKeywords(int $limit = 10): Collection
-    {
-        $pub = fn ($q) => $q->published();
-
-        return Keyword::whereHas('papers', $pub)->withCount(['papers' => $pub])
-            ->orderByDesc('papers_count')->orderBy('name')->limit($limit)->get()->pluck('papers_count', 'name');
     }
 
     public static function mostViewed(int $limit = 8): Collection

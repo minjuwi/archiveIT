@@ -15,7 +15,6 @@ class AdminDashboardController extends Controller
             'totals' => Stats::totals(),
             'byProgram' => Stats::byProgram(),
             'byYear' => Stats::byYear(),
-            'keywords' => Stats::topKeywords(),
             'mostViewed' => Stats::mostViewed(),
             // The librarian's to-do list: incomplete records, newest first.
             'attention' => Paper::needsAttention()->latestFirst()->limit(8)->get(),
